@@ -25,6 +25,8 @@ import java.time.OffsetDateTime;
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
+    public static final String UNEXPECTED_ERROR = "Unexpected error; quote the requestId when reporting it";
+
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     public record ApiError(OffsetDateTime timestamp, int status, String error, String message, String path,
@@ -60,7 +62,7 @@ public class ApiExceptionHandler {
         }
         log.error("Unhandled exception on {} {}", request.getMethod(), request.getRequestURI(), e);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, HttpHeaders.EMPTY,
-                "Unexpected error; quote the requestId when reporting it", request);
+                UNEXPECTED_ERROR, request);
     }
 
     private static ResponseEntity<ApiError> error(HttpStatusCode status, HttpHeaders headers, String message,

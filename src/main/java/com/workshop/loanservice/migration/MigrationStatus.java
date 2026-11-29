@@ -28,7 +28,9 @@ public class MigrationStatus {
     }
 
     void failed(Throwable e) {
-        this.error = e.getClass().getSimpleName() + ": " + e.getMessage();
+        // Exception messages can carry SQL or row values; health shows only the type, the log has the rest.
+        this.error = e instanceof MigrationLockedException ? e.getMessage()
+                : e.getClass().getSimpleName() + " (details in the application log)";
         this.state = State.FAILED;
     }
 

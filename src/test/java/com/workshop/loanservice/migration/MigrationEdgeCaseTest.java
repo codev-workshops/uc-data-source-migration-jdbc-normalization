@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Each test adds problem rows to the seeded legacy tables and runs the migration itself.
@@ -164,6 +166,19 @@ class MigrationEdgeCaseTest {
     }
 
     @Test
+    void failurePartwayThroughRollsBackTheWholeRun() {
+        // Borrowers, products and loan accounts are migrated before payments, so they are written when this fails.
+        legacy.execute("DROP TABLE CDW_PMT_HIST");
+
+        assertThatThrownBy(migrator::migrate).isInstanceOf(DataAccessException.class);
+
+        for (String table : List.of("borrowers", "loan_products", "loan_accounts", "payments")) {
+            assertThat(modern.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class)).as(table).isZero();
+        }
+        assertThat(modern.queryForObject("SELECT locked_by FROM migration_lock", String.class)).isNull();
+    }
+
+    @Test
     void databaseErrorRollsBackOnlyThatRowAndCascades() {
         legacy.execute("ALTER TABLE CDW_BORR_MSTR ALTER COLUMN BORR_ST_CD VARCHAR(10)");
         legacy.update("INSERT INTO CDW_BORR_MSTR (BORR_ID, BORR_FST_NM, BORR_LST_NM, BORR_ST_CD, BORR_STAT_CD) "
@@ -174,7 +189,7 @@ class MigrationEdgeCaseTest {
 
         assertInserted(report, 5, 5, 5, 10);
         assertThat(reasons(report, "borrowers")).singleElement().asString()
-                .startsWith("B-90020: ").contains("Value too long");
+                .isEqualTo("B-90020: rejected by the database (DataIntegrityViolationException, SQLState 22001)");
         assertThat(reasons(report, "loan_accounts")).containsExactly(
                 "LN-9999-00020: BORR_ID='B-90020': borrower B-90020 was rejected");
         assertThat(modern.queryForObject("SELECT COUNT(*) FROM borrowers WHERE external_id = 'B-90020'", Integer.class))

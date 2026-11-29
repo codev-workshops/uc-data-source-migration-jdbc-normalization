@@ -61,6 +61,15 @@ transaction manager and `JdbcTemplate`. Modern beans are `@Primary`.
   also part of `/actuator/health/readiness`) is `DOWN` if the migration failed or reconciliation has a
   `MISMATCH`, and lists per-table counts and rejections. Mismatches are also logged as one ERROR summary.
   Set `loan.migration.fail-on-error=true` to abort startup instead of starting with readiness `DOWN`.
+- **Whole-run rollback.** `migrate()` is one transaction. A bad row rolls back only its own savepoint; any
+  other failure rolls back everything, leaving the four modern tables as they were.
+- **Migration lock.** `migrate()` first takes `SELECT ... FOR UPDATE` on the `migration_lock` row and holds it
+  until commit, so two instances sharing a database can't migrate concurrently. A second instance waits for
+  the database lock timeout: if the lock frees up, it runs and skips every existing row; if not, it fails with
+  `MigrationLockedException` and nothing is written (`/actuator/health/migration` shows the reason).
+- **No raw database text in reports.** A row rejected by the database is reported as its error type and
+  SQLState (e.g. `DataIntegrityViolationException, SQLState 22001`), since the database message can echo the
+  value; the full message is logged at DEBUG. The health `error` detail shows only the exception type.
 - **Insertion order.** Legacy rows are read in table order so modern ids, and therefore list ordering,
   match what the legacy API returned.
 - **Feature flag.** `loan.datasource.mode=modern|legacy` selects the `LoanService` implementation at startup.

@@ -22,7 +22,10 @@ class MigrationHealthIndicatorTest {
         status.failed(new IllegalStateException("legacy database unavailable"));
         assertThat(indicator.health().getStatus()).isEqualTo(Status.DOWN);
         assertThat(indicator.health().getDetails().get("error"))
-                .isEqualTo("IllegalStateException: legacy database unavailable");
+                .isEqualTo("IllegalStateException (details in the application log)");
+
+        status.failed(new MigrationLockedException("Another instance holds the migration lock", null));
+        assertThat(indicator.health().getDetails().get("error")).isEqualTo("Another instance holds the migration lock");
     }
 
     @Test

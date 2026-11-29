@@ -107,3 +107,12 @@ CREATE INDEX idx_loan_accounts_borrower ON loan_accounts(borrower_id);
 CREATE INDEX idx_loan_accounts_status ON loan_accounts(status);
 CREATE INDEX idx_payments_loan ON payments(loan_account_id);
 CREATE INDEX idx_payments_date ON payments(payment_date);
+
+-- Migration lock: the migrator holds this row with SELECT ... FOR UPDATE for its whole transaction,
+-- so two app instances sharing one database never migrate at the same time.
+CREATE TABLE migration_lock (
+    name        VARCHAR(50) PRIMARY KEY,
+    locked_by   VARCHAR(100),
+    locked_at   TIMESTAMP
+);
+INSERT INTO migration_lock (name) VALUES ('legacy-to-modern');

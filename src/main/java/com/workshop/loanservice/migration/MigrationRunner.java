@@ -71,7 +71,11 @@ public class MigrationRunner implements SmartInitializingSingleton {
             recordDuration(start, "success");
         } catch (RuntimeException e) {
             recordDuration(start, "failure");
-            log.error("Legacy-to-modern migration failed after {} ms", elapsedMillis(start), e);
+            if (e instanceof MigrationLockedException) {
+                log.error("Legacy-to-modern migration not run after {} ms: {}", elapsedMillis(start), e.getMessage());
+            } else {
+                log.error("Legacy-to-modern migration failed after {} ms", elapsedMillis(start), e);
+            }
             status.failed(e);
             if (failOnError) {
                 throw new IllegalStateException("Legacy-to-modern migration failed", e);

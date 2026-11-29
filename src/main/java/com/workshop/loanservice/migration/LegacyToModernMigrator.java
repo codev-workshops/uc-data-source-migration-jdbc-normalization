@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.jdbc.datasource.DataSourceUtils;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.sql.DataSource;
 
+import java.lang.management.ManagementFactory;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -56,6 +59,8 @@ public class LegacyToModernMigrator {
     private static final DecimalSpec DECIMAL_5_3 = new DecimalSpec(5, 3);
     private static final DecimalSpec DECIMAL_5_2 = new DecimalSpec(5, 2);
 
+    static final String LOCK_NAME = "legacy-to-modern";
+
     private final JdbcTemplate legacy;
     private final JdbcTemplate modern;
 
@@ -66,8 +71,15 @@ public class LegacyToModernMigrator {
         this.modern = modern;
     }
 
+    /**
+     * Runs in one transaction: a row-level failure rolls back only that row (savepoint), anything else
+     * rolls back the whole run. The {@code migration_lock} row is held for the whole transaction.
+     *
+     * @throws MigrationLockedException if another instance holds the lock past the database lock timeout
+     */
     @Transactional("transactionManager")
     public MigrationReport migrate() {
+        acquireLock();
         MigrationReport report = new MigrationReport();
         MigrationReport.TableReport borrowers = report.table("borrowers");
         MigrationReport.TableReport products = report.table("loan_products");
@@ -263,7 +275,8 @@ public class LegacyToModernMigrator {
             } catch (MalformedLegacyDataException e) {
                 reject(report, key, e.getMessage());
             } catch (DataAccessException e) {
-                reject(report, key, e.getMostSpecificCause().getMessage());
+                log.debug("Database error for legacy {} record {}", report.getTable(), key, e);
+                reject(report, key, databaseRejection(e));
             }
         });
     }
@@ -289,6 +302,29 @@ public class LegacyToModernMigrator {
         } finally {
             DataSourceUtils.releaseConnection(connection, dataSource);
         }
+    }
+
+    private void acquireLock() {
+        try {
+            List<String> locked = modern.queryForList(
+                    "SELECT name FROM migration_lock WHERE name = ? FOR UPDATE", String.class, LOCK_NAME);
+            if (locked.isEmpty()) {
+                throw new IllegalStateException("migration_lock row '" + LOCK_NAME + "' is missing");
+            }
+        } catch (PessimisticLockingFailureException | QueryTimeoutException e) {
+            throw new MigrationLockedException("Another instance holds the migration lock '" + LOCK_NAME
+                    + "'; this instance did not run the migration", e);
+        }
+        modern.update("UPDATE migration_lock SET locked_by = ?, locked_at = CURRENT_TIMESTAMP WHERE name = ?",
+                ManagementFactory.getRuntimeMXBean().getName(), LOCK_NAME);
+        log.info("Acquired migration lock '{}'", LOCK_NAME);
+    }
+
+    /** Database messages can echo the offending value, so only the error type and SQLState are kept. */
+    static String databaseRejection(DataAccessException e) {
+        String sqlState = e.getMostSpecificCause() instanceof SQLException sql && sql.getSQLState() != null
+                ? ", SQLState " + sql.getSQLState() : "";
+        return "rejected by the database (" + e.getClass().getSimpleName() + sqlState + ")";
     }
 
     private void reject(MigrationReport.TableReport report, String key, String reason) {

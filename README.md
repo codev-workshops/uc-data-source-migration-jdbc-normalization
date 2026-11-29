@@ -90,6 +90,7 @@ with a generic message for unexpected failures (stack traces are only logged).
 ## Observability
 
 - **Request IDs:** every response has an `X-Request-Id` header (the caller's value if it is a safe token of up to 64 characters, otherwise a new UUID). The same id is in error bodies and in every log line of that request (`[requestId=...]`).
+- **Failures outside controllers:** an exception thrown in a servlet filter still returns the same JSON shape (generic 500 message) with the request's `X-Request-Id` header and `requestId`.
 - **Logs:** startup logs the datasource mode, the migration time and row counts per table, and every reconciliation check. Each API request is logged with its status and duration.
 - **Actuator:** `/actuator/health` (with `migration` and `readiness`), `/actuator/info` (build version, Java, datasource mode) and `/actuator/metrics`.
 - **Migration metrics:** `loan.migration.rows` (tags `table`, `outcome` = `read`/`inserted`/`skipped_existing`/`rejected`/`duplicate`), `loan.migration.duration` (tag `outcome` = `success`/`failure`), and the gauges `loan.migration.reconciliation.checks` and `loan.migration.reconciliation.mismatches`.
