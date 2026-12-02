@@ -1,9 +1,11 @@
 package com.workshop.loanservice;
 
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
 
 import java.util.Arrays;
 import java.util.stream.Stream;
@@ -13,9 +15,21 @@ public class LoanServiceApplication {
 
     public static void main(String[] args) {
         if (Arrays.asList(args).contains("--migrate")) {
-            System.exit(SpringApplication.exit(migrationApplication().run(withMigrationEnabled(args))));
+            System.exit(runMigration(args));
         }
         SpringApplication.run(LoanServiceApplication.class, args);
+    }
+
+    /** Runs {@code --migrate}; exits 1 when the build has no migration utility, so a removed package never looks like success. */
+    public static int runMigration(String[] args) {
+        ConfigurableApplicationContext context = migrationApplication().run(withMigrationEnabled(args));
+        if (!context.containsBean("migrationRunner")) {
+            LoggerFactory.getLogger(LoanServiceApplication.class)
+                    .error("--migrate: this build has no migration utility; nothing was migrated");
+            SpringApplication.exit(context);
+            return 1;
+        }
+        return SpringApplication.exit(context);
     }
 
     /** The separate {@code --migrate} utility process: same jar, no web server. */
