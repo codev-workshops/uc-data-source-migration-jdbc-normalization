@@ -2,6 +2,9 @@ package com.workshop.loanservice.config;
 
 import com.workshop.loanservice.legacy.service.LegacyLoanServiceAdapter;
 import com.workshop.loanservice.legacy.service.LoanService;
+import com.workshop.loanservice.repository.BorrowerRepository;
+import com.workshop.loanservice.repository.LoanAccountRepository;
+import com.workshop.loanservice.repository.PaymentRepository;
 import com.workshop.loanservice.service.LoanOperations;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,10 +24,19 @@ public class LoanServiceSelectionConfig {
 
     @Bean
     @Primary
-    public LoanOperations loanOperations(LoanServiceProperties properties, LoanService legacyLoanService) {
+    public LoanOperations loanOperations(LoanServiceProperties properties, LoanService legacyLoanService,
+                                         BorrowerRepository borrowers, LoanAccountRepository loanAccounts,
+                                         PaymentRepository payments) {
         log.info("Loan service mode: {}", properties.mode());
         return switch (properties.mode()) {
             case LEGACY -> new LegacyLoanServiceAdapter(legacyLoanService);
+            case MODERN -> {
+                if (properties.failOnEmptyModern() && borrowers.count() == 0) {
+                    throw new IllegalStateException("app.loan-service.mode=modern but the MODERN schema has no data."
+                            + " Run 'java -jar loan-service.jar --migrate' first, or start with mode=legacy.");
+                }
+                yield new com.workshop.loanservice.service.LoanService(borrowers, loanAccounts, payments);
+            }
         };
     }
 }

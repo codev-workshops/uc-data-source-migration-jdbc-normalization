@@ -127,7 +127,7 @@ class ModernPersistenceTest extends IsolatedDatabaseTest {
         assertThat(loan.getProduct().getCode()).isEqualTo("30FXD");
 
         assertThat(loans.findAll()).allSatisfy(l -> assertThat(Hibernate.isInitialized(l.getBorrower())).isTrue());
-        assertThat(loans.findByBorrowerExternalId("B-1")).extracting(LoanAccount::getAccountNumber).containsExactly("LN-1");
+        assertThat(loans.findByBorrowerExternalIdOrderByIdAsc("B-1")).extracting(LoanAccount::getAccountNumber).containsExactly("LN-1");
         assertThat(borrowers.findByExternalId("B-1").orElseThrow().getLoanAccounts()).hasSize(1);
         assertThat(payments.findByPaymentId("PMT-2025010001").orElseThrow().getLoanAccount().getAccountNumber())
                 .isEqualTo("LN-1");

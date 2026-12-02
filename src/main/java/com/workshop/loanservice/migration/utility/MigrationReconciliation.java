@@ -70,7 +70,7 @@ public class MigrationReconciliation {
         Map<String, Map<String, Map<String, Object>>> actual = new LinkedHashMap<>();
         List<String> mappingFailures = new ArrayList<>();
         for (TableSpec table : LegacyToModernMigrationService.TABLES) {
-            List<Map<String, Object>> rows = legacyJdbc.queryForList("SELECT * FROM LEGACY." + table.legacy());
+            List<Map<String, Object>> rows = legacyJdbc.queryForList("SELECT * FROM LEGACY." + table.legacy() + " ORDER BY _ROWID_");
             legacy.put(table.legacy(), rows);
             Map<String, Map<String, Object>> modernRows = new LinkedHashMap<>();
             for (Map<String, Object> row : modernJdbc.queryForList(queries.get("i6-" + table.modern()))) {

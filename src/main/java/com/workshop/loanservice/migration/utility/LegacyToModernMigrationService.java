@@ -57,7 +57,7 @@ public class LegacyToModernMigrationService {
 
     public void readLegacy(MigrationRun run) {
         for (TableSpec table : TABLES) {
-            run.legacyRows(table.legacy(), legacyJdbc.queryForList("SELECT * FROM LEGACY." + table.legacy()));
+            run.legacyRows(table.legacy(), legacyJdbc.queryForList("SELECT * FROM LEGACY." + table.legacy() + " ORDER BY _ROWID_"));
         }
     }
 
@@ -184,12 +184,17 @@ public class LegacyToModernMigrationService {
     }
 
     /**
-     * Legacy rows in processing order: by trimmed key, and for keys that only differ by padding the exact one
-     * first, so it is the one that is kept.
+     * Legacy rows in processing order: legacy row order (the order the API has always listed them in, kept as
+     * the modern {@code id} order), with rows whose keys only differ by padding grouped at the first one's
+     * position and the exact one first, so it is the one that is kept.
      */
     public static List<Map<String, Object>> ordered(List<Map<String, Object>> rows, String keyColumn) {
+        Map<String, Integer> firstPosition = new java.util.HashMap<>();
+        for (int i = 0; i < rows.size(); i++) {
+            firstPosition.putIfAbsent(trimmed(rows.get(i).get(keyColumn)), i);
+        }
         List<Map<String, Object>> sorted = new ArrayList<>(rows);
-        sorted.sort(Comparator.comparing((Map<String, Object> r) -> trimmed(r.get(keyColumn)))
+        sorted.sort(Comparator.comparing((Map<String, Object> r) -> firstPosition.get(trimmed(r.get(keyColumn))))
                 .thenComparing(r -> Objects.equals(trimmed(r.get(keyColumn)), r.get(keyColumn)) ? 0 : 1)
                 .thenComparing(r -> Objects.toString(r.get(keyColumn), "")));
         return sorted;

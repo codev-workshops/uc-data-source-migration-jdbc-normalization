@@ -4,6 +4,7 @@ import com.workshop.loanservice.support.GitInfo;
 import com.workshop.loanservice.support.IsolatedDatabaseTest;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * </ul>
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ApiRegressionIT extends IsolatedDatabaseTest {
 
     static final Map<String, String> REQUEST_HEADERS = Map.of("Accept", "application/json");
@@ -39,22 +41,31 @@ class ApiRegressionIT extends IsolatedDatabaseTest {
     static final Set<String> VOLATILE_HEADERS = Set.of("date", "keep-alive", "connection");
 
     private static final String MODE = System.getProperty("golden.mode", "compare");
-    private static final String STRICTNESS = System.getProperty("golden.strict", "exact");
-    private static final String LABEL = System.getProperty("comparison.label", "local");
+    static final String LABEL = System.getProperty("comparison.label", "local");
     private static final boolean OVERWRITE = Boolean.getBoolean("golden.overwrite");
 
     private static final GoldenStore GOLDEN = new GoldenStore(GoldenStore.DEFAULT_DIR);
     private static final JsonPayloadComparator COMPARATOR = new JsonPayloadComparator();
-    private static final List<ComparisonReportWriter.CaseResult> RESULTS = new ArrayList<>();
+    private static final AllowedDifferences ALLOWED = AllowedDifferences.load();
+    private final List<ComparisonReportWriter.CaseResult> results = new ArrayList<>();
+    private final List<String> approvedLines = new ArrayList<>();
     private static final HttpClient CLIENT = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
 
     @LocalServerPort
     int port;
 
+    /** {@code exact} for {@code mode=legacy} (always); {@code approved} allows only ID1 and ID2. */
+    String strictness() {
+        return "exact";
+    }
+
+    String label() {
+        return LABEL;
+    }
+
     @BeforeAll
-    static void checkOptions() {
+    void checkOptions() {
         assertThat(MODE).as("golden.mode").isIn("record", "compare");
-        assertThat(STRICTNESS).as("golden.strict (approved mode is added in S3)").isEqualTo("exact");
         if (MODE.equals("record") && !OVERWRITE) {
             assertThat(GOLDEN.isEmpty())
                     .as("Golden files already exist and are never re-recorded (ADR-11)")
@@ -76,17 +87,53 @@ class ApiRegressionIT extends IsolatedDatabaseTest {
         }
         ApiResponse expected = GOLDEN.read(apiCase);
         List<Difference> differences = COMPARATOR.compare(expected, actual);
-        synchronized (RESULTS) {
-            RESULTS.add(new ComparisonReportWriter.CaseResult(apiCase, expected, actual, differences));
+        if (strictness().equals("approved")) {
+            differences = withoutApproved(apiCase, expected, actual, differences);
+        }
+        synchronized (results) {
+            results.add(new ComparisonReportWriter.CaseResult(apiCase, expected, actual, differences));
         }
         assertThat(differences).as("Differences for %s", apiCase.name()).isEmpty();
     }
 
     @AfterAll
-    static void writeReport() {
+    void writeReport() throws IOException {
         if (MODE.equals("compare")) {
-            new ComparisonReportWriter(LABEL).write(LABEL, MODE, STRICTNESS, RESULTS);
+            ComparisonReportWriter writer = new ComparisonReportWriter(label());
+            writer.write(label(), MODE, strictness(), results);
+            if (strictness().equals("approved")) {
+                java.nio.file.Files.writeString(writer.dir().resolve("approved-differences.md"),
+                        "# Approved differences (section 9B)\n\n| Case | Path | Rule | Golden | Actual |\n|---|---|---|---|---|\n"
+                                + String.join("\n", approvedLines) + "\n");
+            }
         }
+    }
+
+    private List<Difference> withoutApproved(ApiCase apiCase, ApiResponse expected, ApiResponse actual,
+                                             List<Difference> differences) {
+        List<Difference> approved = new ArrayList<>();
+        List<Difference> remaining = new ArrayList<>();
+        for (Difference d : differences) {
+            var rule = ALLOWED.approving(apiCase, d, actual);
+            if (rule.isPresent()) {
+                approved.add(d);
+                synchronized (approvedLines) {
+                    approvedLines.add("| " + apiCase.name() + " | `" + d.path() + "` | " + rule.get().id() + " | `"
+                            + d.expected() + "` | `" + d.actual() + "` |");
+                }
+            } else {
+                remaining.add(d);
+            }
+        }
+        boolean reordered = approved.stream().anyMatch(d -> d.category() == DifferenceCategory.ORDER_CHANGED);
+        if (remaining.isEmpty() && !approved.isEmpty() && !reordered) {
+            String expectedRaw = AllowedDifferences.withoutScale(expected.bodyText(), approved);
+            String actualRaw = AllowedDifferences.withoutScale(actual.bodyText(), approved);
+            if (!expectedRaw.equals(actualRaw)) {
+                remaining.add(new Difference("$", DifferenceCategory.RAW_FORMAT_CHANGED, expectedRaw, actualRaw));
+            }
+        }
+        return remaining;
     }
 
     private ApiResponse fetch(ApiCase apiCase) throws IOException, InterruptedException {

@@ -8,6 +8,14 @@ Newest entries first.
 
 ---
 
+## S3: typed modern service (`feature/rakhitha/s3-modern-service`)
+
+- Added `service.LoanService` on the typed modern repositories and `app.loan-service.mode=modern`; startup refuses an
+  empty `MODERN` schema. Details: [S3 story](stories/S3-modern-service.md); evidence: [03-after-s3](test-reports/03-after-s3/).
+- The migration now keeps legacy row order as `id` order, so list endpoints keep their order in `mode=modern`.
+- The regression harness gains `golden.strict=approved`, allowing only ID1 and ID2 from `golden/allowed-differences.json`.
+- `mode=legacy` is unchanged (20/20 identical); `mode=modern` matches 20/20 apart from 15 approved ID1 scale differences.
+
 ## S2: `--migrate` migration utility
 
 - Added the separate `--migrate` utility under `com.workshop.loanservice.migration.utility`: verified backup and

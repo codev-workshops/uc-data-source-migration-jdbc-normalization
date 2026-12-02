@@ -75,7 +75,10 @@ class LegacyCodeIntegrityTest {
 
     private static List<Path> findUnderSrcMain(String fileName) throws IOException {
         try (Stream<Path> files = Files.walk(Path.of("src", "main"))) {
-            return files.filter(p -> p.getFileName().toString().equals(fileName)).toList();
+            List<Path> found = files.filter(p -> p.getFileName().toString().equals(fileName)).toList();
+            // S3 adds the modern service.LoanService; the frozen original is the one under legacy/.
+            List<Path> legacy = found.stream().filter(p -> p.toString().contains("/legacy/")).toList();
+            return found.size() > 1 && !legacy.isEmpty() ? legacy : found;
         }
     }
 

@@ -12,13 +12,13 @@ import java.util.Optional;
 @Repository
 public interface LoanAccountRepository extends JpaRepository<LoanAccount, Long> {
 
-    @Override
+    /** In {@code id} order, which the migration assigns in legacy row order: the order the API has always listed. */
     @EntityGraph(attributePaths = {"borrower", "product"})
-    List<LoanAccount> findAll();
+    List<LoanAccount> findAllByOrderByIdAsc();
 
     @EntityGraph(attributePaths = {"borrower", "product"})
     Optional<LoanAccount> findByAccountNumber(String accountNumber);
 
     @EntityGraph(attributePaths = {"borrower", "product"})
-    List<LoanAccount> findByBorrowerExternalId(String borrowerExternalId);
+    List<LoanAccount> findByBorrowerExternalIdOrderByIdAsc(String borrowerExternalId);
 }
