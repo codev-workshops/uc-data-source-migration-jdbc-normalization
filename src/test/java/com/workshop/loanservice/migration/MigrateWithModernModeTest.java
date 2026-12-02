@@ -64,6 +64,17 @@ class MigrateWithModernModeTest {
         }
     }
 
+    @Test
+    void onlyARestoreSkipsSchemaValidationAndAnOperatorChoiceIsNotRepeated() {
+        String skip = "--app.datasource.modern.ddl-auto=none";
+        assertThat(LoanServiceApplication.withMigrationEnabled(new String[] {"--migrate"})).doesNotContain(skip);
+        assertThat(LoanServiceApplication.withMigrationEnabled(new String[] {"--migrate", "--app.backup.restore-from=b"}))
+                .containsOnlyOnce(skip);
+        assertThat(LoanServiceApplication.withMigrationEnabled(
+                new String[] {"--migrate", "--app.backup.restore-from=b", "--app.datasource.modern.ddl-auto=validate"}))
+                .doesNotContain(skip);
+    }
+
     private static String[] with(String[] common, String... extra) {
         return Stream.concat(Stream.of(extra), Stream.of(common)).toArray(String[]::new);
     }

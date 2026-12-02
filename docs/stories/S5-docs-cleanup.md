@@ -14,7 +14,7 @@ migration code can be removed cleanly, *so that* the cut-over and the later clea
 | `legacy.*` (12 classes) | `@Deprecated` only; `LegacyCodeIntegrityTest` ignores that line |
 | `application-test.properties` | Tests run `mode=legacy` unless they set a mode (the default would refuse an empty database) |
 | `LoanServiceApplication` | `--migrate` exits 1 when the build has no migration utility (found by the removal check) |
-| `LoanServiceApplication.withMigrationEnabled` | Hibernate schema validation off in the `--migrate` process, so a restore still works with `mode=modern` when a modern table is damaged (Devin Review); `MigrateWithModernModeTest` drops a table and restores |
+| `LoanServiceApplication.withMigrationEnabled` | A restore (`--app.backup.restore-from`) skips Hibernate schema validation unless the operator set `ddl-auto`, so it still works with `mode=modern` when a modern table is damaged; a normal `--migrate` keeps the validation (Devin Review). `MigrateWithModernModeTest` drops a table and restores |
 | Tests moved into the migration folders | `perf/*` → `migration/perf/`, `ModernPaymentOrderIT` → `migration/regression/`, the `--migrate` test from `ModernModeStartupTest` → `migration/MigrateWithModernModeTest`, `MigrationBoundaryTest` → `migration/`; `application-perf.properties` folded into the benchmark |
 | `ModernApiRegressionIT` | Loads `golden/modern-seed-data.sql` instead of running `--migrate`; `ModernSeedFixtureIT` proves the file equals the `--migrate` output |
 | `MigrationBoundaryTest` | Also checks tests and test resources outside the migration folders |

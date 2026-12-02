@@ -7,8 +7,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.stream.Stream;
+import java.util.List;
 
 @SpringBootApplication
 public class LoanServiceApplication {
@@ -38,13 +39,20 @@ public class LoanServiceApplication {
     }
 
     /**
-     * The migration process fills an empty MODERN schema and restores a damaged one, so the empty-modern guard and the
-     * Hibernate schema validation are off there; {@code --migrate} checks the schema version itself.
+     * The migration process fills an empty MODERN schema, so the empty-modern guard is off there. A restore must also
+     * work on a damaged MODERN schema, so it skips the Hibernate schema validation unless the operator set ddl-auto.
      */
     public static String[] withMigrationEnabled(String[] args) {
-        return Stream.concat(Arrays.stream(args),
-                Stream.of("--app.migration.enabled=true", "--app.loan-service.fail-on-empty-modern=false",
-                        "--app.datasource.modern.ddl-auto=none"))
-                .toArray(String[]::new);
+        List<String> all = new ArrayList<>(Arrays.asList(args));
+        all.add("--app.migration.enabled=true");
+        all.add("--app.loan-service.fail-on-empty-modern=false");
+        if (given(args, "app.backup.restore-from") && !given(args, "app.datasource.modern.ddl-auto")) {
+            all.add("--app.datasource.modern.ddl-auto=none");
+        }
+        return all.toArray(String[]::new);
+    }
+
+    private static boolean given(String[] args, String property) {
+        return Arrays.stream(args).anyMatch(a -> a.equals("--" + property) || a.startsWith("--" + property + "="));
     }
 }
