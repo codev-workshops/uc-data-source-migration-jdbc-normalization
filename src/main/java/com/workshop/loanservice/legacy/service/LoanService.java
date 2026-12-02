@@ -1,16 +1,16 @@
-package com.workshop.loanservice.service;
+package com.workshop.loanservice.legacy.service;
 
 import com.workshop.loanservice.dto.BorrowerDto;
 import com.workshop.loanservice.dto.LoanSummaryDto;
 import com.workshop.loanservice.dto.PaymentDto;
-import com.workshop.loanservice.entity.LegacyBorrower;
-import com.workshop.loanservice.entity.LegacyLoanAccount;
-import com.workshop.loanservice.entity.LegacyLoanProduct;
-import com.workshop.loanservice.entity.LegacyPayment;
-import com.workshop.loanservice.repository.LegacyBorrowerRepository;
-import com.workshop.loanservice.repository.LegacyLoanAccountRepository;
-import com.workshop.loanservice.repository.LegacyLoanProductRepository;
-import com.workshop.loanservice.repository.LegacyPaymentRepository;
+import com.workshop.loanservice.legacy.entity.LegacyBorrower;
+import com.workshop.loanservice.legacy.entity.LegacyLoanAccount;
+import com.workshop.loanservice.legacy.entity.LegacyLoanProduct;
+import com.workshop.loanservice.legacy.entity.LegacyPayment;
+import com.workshop.loanservice.legacy.repository.LegacyBorrowerRepository;
+import com.workshop.loanservice.legacy.repository.LegacyLoanAccountRepository;
+import com.workshop.loanservice.legacy.repository.LegacyLoanProductRepository;
+import com.workshop.loanservice.legacy.repository.LegacyPaymentRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;

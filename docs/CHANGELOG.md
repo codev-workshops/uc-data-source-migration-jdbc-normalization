@@ -8,6 +8,27 @@ Newest entries first.
 
 ---
 
+## 2026-12-02 — S0B: service interface and legacy move (`feature/rakhitha/s0b-service-interface`)
+
+**What changed**
+
+The original `LoanService` and the `Legacy*` entities and repositories moved unchanged into
+`legacy.*` (only `package` and `import` lines changed). The controllers now depend on the new
+`LoanOperations` interface, served by `LegacyLoanServiceAdapter`. The new setting
+`app.loan-service.mode=legacy` picks the implementation at startup; any other value stops startup.
+Details: [S0B story](stories/S0B-service-interface.md); evidence: [00b-service-interface](test-reports/00b-service-interface/).
+
+**Why**
+
+S3 adds the typed service and S3B the parallel run behind the same interface. `mode=legacy` must
+keep running the original code as the reference and the rollback (R2).
+
+**Impact**
+
+No API change: all 20 golden responses are identical to the S0 baseline.
+
+---
+
 ## 2026-12-02 — S0: record the API baseline (`feature/rakhitha/s0-api-baseline`)
 
 **What changed**

@@ -19,10 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * R2 guard: the frozen legacy files keep the exact content they have on {@code main}, apart from
  * {@code package}, {@code import} and {@code @Deprecated} lines (proposal section 5).
  * {@code -Dlegacy.integrity=record} writes the manifest from {@code origin/main}; S0 only.
+ * {@code legacy-integrity-s0b.sha256} adds {@code LegacyLoanServiceAdapter}, recorded in S0B (proposal section 7.5).
  */
 class LegacyCodeIntegrityTest {
 
     static final Path MANIFEST = Path.of("src", "test", "resources", "golden", "legacy-integrity.sha256");
+    static final Path ADAPTER_MANIFEST = Path.of("src", "test", "resources", "golden", "legacy-integrity-s0b.sha256");
     static final List<String> FROZEN_FILES = List.of(
             "src/main/java/com/workshop/loanservice/service/LoanService.java",
             "src/main/java/com/workshop/loanservice/entity/LegacyBorrower.java",
@@ -41,8 +43,10 @@ class LegacyCodeIntegrityTest {
         if ("record".equals(System.getProperty("legacy.integrity"))) {
             record();
         }
+        List<String> lines = new ArrayList<>(Files.readAllLines(MANIFEST));
+        lines.addAll(Files.readAllLines(ADAPTER_MANIFEST));
         List<String> failures = new ArrayList<>();
-        for (String line : Files.readAllLines(MANIFEST)) {
+        for (String line : lines) {
             if (line.isBlank() || line.startsWith("#")) {
                 continue;
             }

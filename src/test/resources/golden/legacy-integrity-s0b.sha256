@@ -1,0 +1,3 @@
+# SHA-256 of the normalized S0B plumbing that must stay a pure pass-through (package, import and @Deprecated lines removed).
+# Recorded once in S0B after LegacyAdapterDelegationTest and the exact golden replay passed. Never edit.
+29d7193aa68b03dba70c63fc6663933adcffbfaf6fd1d4da4f87d51fad913bdd  src/main/java/com/workshop/loanservice/legacy/service/LegacyLoanServiceAdapter.java
