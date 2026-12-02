@@ -23,7 +23,10 @@ public class LoanServiceApplication {
         return new SpringApplicationBuilder(LoanServiceApplication.class).web(WebApplicationType.NONE);
     }
 
+    /** The migration process is what fills an empty MODERN schema, so the empty-modern startup guard is off there. */
     public static String[] withMigrationEnabled(String[] args) {
-        return Stream.concat(Arrays.stream(args), Stream.of("--app.migration.enabled=true")).toArray(String[]::new);
+        return Stream.concat(Arrays.stream(args),
+                Stream.of("--app.migration.enabled=true", "--app.loan-service.fail-on-empty-modern=false"))
+                .toArray(String[]::new);
     }
 }
