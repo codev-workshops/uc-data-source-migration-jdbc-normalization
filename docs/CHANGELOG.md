@@ -17,6 +17,7 @@ Newest entries first.
    `.mvn/wrapper/maven-wrapper.properties` with `mvn wrapper:wrapper`. Maven stays at 3.9.6.
 3. `README.md`: corrected the payment history endpoint from `GET /api/payments/loan/{loanId}`
    to `GET /api/loans/{loanId}/payments`.
+4. Added this change log, `docs/CHANGELOG.md`.
 
 **Why**
 
@@ -29,6 +30,8 @@ Newest entries first.
    the project builds without a local Maven install.
 3. The README listed an endpoint that does not exist. `LoanController` serves payment history
    at `/api/loans/{loanId}/payments`.
+4. To keep one plain-language record of every change and the reason for it, in `docs/`
+   next to the other project documents.
 
 **Impact**
 
