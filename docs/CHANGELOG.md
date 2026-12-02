@@ -8,6 +8,27 @@ Newest entries first.
 
 ---
 
+## 2026-12-02 — S0: record the API baseline (`feature/rakhitha/s0-api-baseline`)
+
+**What changed**
+
+Test code only; no production code changed. Added the API regression harness, recorded the 20
+golden API responses, a legacy data baseline and a manifest of the frozen legacy files.
+Added `maven-failsafe-plugin` to `pom.xml` so `./mvnw verify` runs the integration tests.
+Details: [S0 story](stories/S0-api-baseline.md); evidence: [00-baseline](test-reports/00-baseline/).
+
+**Why**
+
+The migration must not change any API response. The "before" responses have to be captured on the
+original code, before anything else changes, so every later story can be compared with them.
+
+**Impact**
+
+None on the application. Every build now fails if an API response, the legacy data or a frozen
+legacy file differs from this baseline.
+
+---
+
 ## 2026-12-02 — Add the approved migration plan and architecture documents (`feature/rakhitha/architecture-docs`)
 
 **What changed**

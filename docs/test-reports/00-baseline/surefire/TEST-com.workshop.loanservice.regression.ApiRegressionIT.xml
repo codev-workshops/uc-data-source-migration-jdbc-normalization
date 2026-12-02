@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report-3.0.xsd" version="3.0" name="com.workshop.loanservice.regression.ApiRegressionIT" time="3.166" tests="20" errors="0" skipped="0" failures="1">
+  <properties>
+    <property name="java.specification.version" value="17"/>
+    <property name="sun.jnu.encoding" value="UTF-8"/>
+    <property name="java.class.path" value="/home/ubuntu/repos/uc-data-source-migration-jdbc-normalization/target/test-classes:/home/ubuntu/repos/uc-data-source-migration-jdbc-normalization/target/classes:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-web/3.2.3/spring-boot-starter-web-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter/3.2.3/spring-boot-starter-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot/3.2.3/spring-boot-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-autoconfigure/3.2.3/spring-boot-autoconfigure-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-logging/3.2.3/spring-boot-starter-logging-3.2.3.jar:/home/ubuntu/.m2/repository/ch/qos/logback/logback-classic/1.4.14/logback-classic-1.4.14.jar:/home/ubuntu/.m2/repository/ch/qos/logback/logback-core/1.4.14/logback-core-1.4.14.jar:/home/ubuntu/.m2/repository/org/apache/logging/log4j/log4j-to-slf4j/2.21.1/log4j-to-slf4j-2.21.1.jar:/home/ubuntu/.m2/repository/org/apache/logging/log4j/log4j-api/2.21.1/log4j-api-2.21.1.jar:/home/ubuntu/.m2/repository/org/slf4j/jul-to-slf4j/2.0.12/jul-to-slf4j-2.0.12.jar:/home/ubuntu/.m2/repository/jakarta/annotation/jakarta.annotation-api/2.1.1/jakarta.annotation-api-2.1.1.jar:/home/ubuntu/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-json/3.2.3/spring-boot-starter-json-3.2.3.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.15.4/jackson-databind-2.15.4.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.15.4/jackson-annotations-2.15.4.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.15.4/jackson-core-2.15.4.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/datatype/jackson-datatype-jdk8/2.15.4/jackson-datatype-jdk8-2.15.4.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/datatype/jackson-datatype-jsr310/2.15.4/jackson-datatype-jsr310-2.15.4.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/module/jackson-module-parameter-names/2.15.4/jackson-module-parameter-names-2.15.4.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-tomcat/3.2.3/spring-boot-starter-tomcat-3.2.3.jar:/home/ubuntu/.m2/repository/org/apache/tomcat/embed/tomcat-embed-core/10.1.19/tomcat-embed-core-10.1.19.jar:/home/ubuntu/.m2/repository/org/apache/tomcat/embed/tomcat-embed-el/10.1.19/tomcat-embed-el-10.1.19.jar:/home/ubuntu/.m2/repository/org/apache/tomcat/embed/tomcat-embed-websocket/10.1.19/tomcat-embed-websocket-10.1.19.jar:/home/ubuntu/.m2/repository/org/springframework/spring-web/6.1.4/spring-web-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-beans/6.1.4/spring-beans-6.1.4.jar:/home/ubuntu/.m2/repository/io/micrometer/micrometer-observation/1.12.3/micrometer-observation-1.12.3.jar:/home/ubuntu/.m2/repository/io/micrometer/micrometer-commons/1.12.3/micrometer-commons-1.12.3.jar:/home/ubuntu/.m2/repository/org/springframework/spring-webmvc/6.1.4/spring-webmvc-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-aop/6.1.4/spring-aop-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-context/6.1.4/spring-context-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-expression/6.1.4/spring-expression-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-data-jpa/3.2.3/spring-boot-starter-data-jpa-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-aop/3.2.3/spring-boot-starter-aop-3.2.3.jar:/home/ubuntu/.m2/repository/org/aspectj/aspectjweaver/1.9.21/aspectjweaver-1.9.21.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-jdbc/3.2.3/spring-boot-starter-jdbc-3.2.3.jar:/home/ubuntu/.m2/repository/com/zaxxer/HikariCP/5.0.1/HikariCP-5.0.1.jar:/home/ubuntu/.m2/repository/org/springframework/spring-jdbc/6.1.4/spring-jdbc-6.1.4.jar:/home/ubuntu/.m2/repository/org/hibernate/orm/hibernate-core/6.4.4.Final/hibernate-core-6.4.4.Final.jar:/home/ubuntu/.m2/repository/jakarta/persistence/jakarta.persistence-api/3.1.0/jakarta.persistence-api-3.1.0.jar:/home/ubuntu/.m2/repository/jakarta/transaction/jakarta.transaction-api/2.0.1/jakarta.transaction-api-2.0.1.jar:/home/ubuntu/.m2/repository/org/jboss/logging/jboss-logging/3.5.3.Final/jboss-logging-3.5.3.Final.jar:/home/ubuntu/.m2/repository/org/hibernate/common/hibernate-commons-annotations/6.0.6.Final/hibernate-commons-annotations-6.0.6.Final.jar:/home/ubuntu/.m2/repository/io/smallrye/jandex/3.1.2/jandex-3.1.2.jar:/home/ubuntu/.m2/repository/com/fasterxml/classmate/1.6.0/classmate-1.6.0.jar:/home/ubuntu/.m2/repository/net/bytebuddy/byte-buddy/1.14.12/byte-buddy-1.14.12.jar:/home/ubuntu/.m2/repository/org/glassfish/jaxb/jaxb-runtime/4.0.4/jaxb-runtime-4.0.4.jar:/home/ubuntu/.m2/repository/org/glassfish/jaxb/jaxb-core/4.0.4/jaxb-core-4.0.4.jar:/home/ubuntu/.m2/repository/org/eclipse/angus/angus-activation/2.0.1/angus-activation-2.0.1.jar:/home/ubuntu/.m2/repository/org/glassfish/jaxb/txw2/4.0.4/txw2-4.0.4.jar:/home/ubuntu/.m2/repository/com/sun/istack/istack-commons-runtime/4.1.2/istack-commons-runtime-4.1.2.jar:/home/ubuntu/.m2/repository/jakarta/inject/jakarta.inject-api/2.0.1/jakarta.inject-api-2.0.1.jar:/home/ubuntu/.m2/repository/org/antlr/antlr4-runtime/4.13.0/antlr4-runtime-4.13.0.jar:/home/ubuntu/.m2/repository/org/springframework/data/spring-data-jpa/3.2.3/spring-data-jpa-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/data/spring-data-commons/3.2.3/spring-data-commons-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/spring-orm/6.1.4/spring-orm-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-tx/6.1.4/spring-tx-6.1.4.jar:/home/ubuntu/.m2/repository/org/slf4j/slf4j-api/2.0.12/slf4j-api-2.0.12.jar:/home/ubuntu/.m2/repository/org/springframework/spring-aspects/6.1.4/spring-aspects-6.1.4.jar:/home/ubuntu/.m2/repository/com/h2database/h2/2.2.224/h2-2.2.224.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-test/3.2.3/spring-boot-starter-test-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-test/3.2.3/spring-boot-test-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-test-autoconfigure/3.2.3/spring-boot-test-autoconfigure-3.2.3.jar:/home/ubuntu/.m2/repository/com/jayway/jsonpath/json-path/2.9.0/json-path-2.9.0.jar:/home/ubuntu/.m2/repository/jakarta/xml/bind/jakarta.xml.bind-api/4.0.1/jakarta.xml.bind-api-4.0.1.jar:/home/ubuntu/.m2/repository/jakarta/activation/jakarta.activation-api/2.1.2/jakarta.activation-api-2.1.2.jar:/home/ubuntu/.m2/repository/net/minidev/json-smart/2.5.0/json-smart-2.5.0.jar:/home/ubuntu/.m2/repository/net/minidev/accessors-smart/2.5.0/accessors-smart-2.5.0.jar:/home/ubuntu/.m2/repository/org/ow2/asm/asm/9.3/asm-9.3.jar:/home/ubuntu/.m2/repository/org/assertj/assertj-core/3.24.2/assertj-core-3.24.2.jar:/home/ubuntu/.m2/repository/org/awaitility/awaitility/4.2.0/awaitility-4.2.0.jar:/home/ubuntu/.m2/repository/org/hamcrest/hamcrest/2.2/hamcrest-2.2.jar:/home/ubuntu/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.2/junit-jupiter-5.10.2.jar:/home/ubuntu/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.2/junit-jupiter-api-5.10.2.jar:/home/ubuntu/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/ubuntu/.m2/repository/org/junit/platform/junit-platform-commons/1.10.2/junit-platform-commons-1.10.2.jar:/home/ubuntu/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/ubuntu/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.2/junit-jupiter-params-5.10.2.jar:/home/ubuntu/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.2/junit-jupiter-engine-5.10.2.jar:/home/ubuntu/.m2/repository/org/junit/platform/junit-platform-engine/1.10.2/junit-platform-engine-1.10.2.jar:/home/ubuntu/.m2/repository/org/mockito/mockito-core/5.7.0/mockito-core-5.7.0.jar:/home/ubuntu/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.12/byte-buddy-agent-1.14.12.jar:/home/ubuntu/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/ubuntu/.m2/repository/org/mockito/mockito-junit-jupiter/5.7.0/mockito-junit-jupiter-5.7.0.jar:/home/ubuntu/.m2/repository/org/skyscreamer/jsonassert/1.5.1/jsonassert-1.5.1.jar:/home/ubuntu/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar:/home/ubuntu/.m2/repository/org/springframework/spring-core/6.1.4/spring-core-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-jcl/6.1.4/spring-jcl-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-test/6.1.4/spring-test-6.1.4.jar:/home/ubuntu/.m2/repository/org/xmlunit/xmlunit-core/2.9.1/xmlunit-core-2.9.1.jar:"/>
+    <property name="java.vm.vendor" value="Ubuntu"/>
+    <property name="sun.arch.data.model" value="64"/>
+    <property name="catalina.useNaming" value="false"/>
+    <property name="java.vendor.url" value="https://ubuntu.com/"/>
+    <property name="user.timezone" value="Etc/UTC"/>
+    <property name="org.jboss.logging.provider" value="slf4j"/>
+    <property name="os.name" value="Linux"/>
+    <property name="java.vm.specification.version" value="17"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="sun.boot.library.path" value="/usr/lib/jvm/java-17-openjdk-amd64/lib"/>
+    <property name="sun.java.command" value="/home/ubuntu/repos/uc-data-source-migration-jdbc-normalization/target/surefire/surefirebooter-20261202152255725_3.jar /home/ubuntu/repos/uc-data-source-migration-jdbc-normalization/target/surefire 2026-12-02T15-22-55_685-jvmRun1 surefire-20261202152255725_1tmp surefire_0-20261202152255725_2tmp"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="surefire.test.class.path" value="/home/ubuntu/repos/uc-data-source-migration-jdbc-normalization/target/test-classes:/home/ubuntu/repos/uc-data-source-migration-jdbc-normalization/target/classes:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-web/3.2.3/spring-boot-starter-web-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter/3.2.3/spring-boot-starter-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot/3.2.3/spring-boot-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-autoconfigure/3.2.3/spring-boot-autoconfigure-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-logging/3.2.3/spring-boot-starter-logging-3.2.3.jar:/home/ubuntu/.m2/repository/ch/qos/logback/logback-classic/1.4.14/logback-classic-1.4.14.jar:/home/ubuntu/.m2/repository/ch/qos/logback/logback-core/1.4.14/logback-core-1.4.14.jar:/home/ubuntu/.m2/repository/org/apache/logging/log4j/log4j-to-slf4j/2.21.1/log4j-to-slf4j-2.21.1.jar:/home/ubuntu/.m2/repository/org/apache/logging/log4j/log4j-api/2.21.1/log4j-api-2.21.1.jar:/home/ubuntu/.m2/repository/org/slf4j/jul-to-slf4j/2.0.12/jul-to-slf4j-2.0.12.jar:/home/ubuntu/.m2/repository/jakarta/annotation/jakarta.annotation-api/2.1.1/jakarta.annotation-api-2.1.1.jar:/home/ubuntu/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-json/3.2.3/spring-boot-starter-json-3.2.3.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.15.4/jackson-databind-2.15.4.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.15.4/jackson-annotations-2.15.4.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.15.4/jackson-core-2.15.4.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/datatype/jackson-datatype-jdk8/2.15.4/jackson-datatype-jdk8-2.15.4.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/datatype/jackson-datatype-jsr310/2.15.4/jackson-datatype-jsr310-2.15.4.jar:/home/ubuntu/.m2/repository/com/fasterxml/jackson/module/jackson-module-parameter-names/2.15.4/jackson-module-parameter-names-2.15.4.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-tomcat/3.2.3/spring-boot-starter-tomcat-3.2.3.jar:/home/ubuntu/.m2/repository/org/apache/tomcat/embed/tomcat-embed-core/10.1.19/tomcat-embed-core-10.1.19.jar:/home/ubuntu/.m2/repository/org/apache/tomcat/embed/tomcat-embed-el/10.1.19/tomcat-embed-el-10.1.19.jar:/home/ubuntu/.m2/repository/org/apache/tomcat/embed/tomcat-embed-websocket/10.1.19/tomcat-embed-websocket-10.1.19.jar:/home/ubuntu/.m2/repository/org/springframework/spring-web/6.1.4/spring-web-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-beans/6.1.4/spring-beans-6.1.4.jar:/home/ubuntu/.m2/repository/io/micrometer/micrometer-observation/1.12.3/micrometer-observation-1.12.3.jar:/home/ubuntu/.m2/repository/io/micrometer/micrometer-commons/1.12.3/micrometer-commons-1.12.3.jar:/home/ubuntu/.m2/repository/org/springframework/spring-webmvc/6.1.4/spring-webmvc-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-aop/6.1.4/spring-aop-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-context/6.1.4/spring-context-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-expression/6.1.4/spring-expression-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-data-jpa/3.2.3/spring-boot-starter-data-jpa-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-aop/3.2.3/spring-boot-starter-aop-3.2.3.jar:/home/ubuntu/.m2/repository/org/aspectj/aspectjweaver/1.9.21/aspectjweaver-1.9.21.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-jdbc/3.2.3/spring-boot-starter-jdbc-3.2.3.jar:/home/ubuntu/.m2/repository/com/zaxxer/HikariCP/5.0.1/HikariCP-5.0.1.jar:/home/ubuntu/.m2/repository/org/springframework/spring-jdbc/6.1.4/spring-jdbc-6.1.4.jar:/home/ubuntu/.m2/repository/org/hibernate/orm/hibernate-core/6.4.4.Final/hibernate-core-6.4.4.Final.jar:/home/ubuntu/.m2/repository/jakarta/persistence/jakarta.persistence-api/3.1.0/jakarta.persistence-api-3.1.0.jar:/home/ubuntu/.m2/repository/jakarta/transaction/jakarta.transaction-api/2.0.1/jakarta.transaction-api-2.0.1.jar:/home/ubuntu/.m2/repository/org/jboss/logging/jboss-logging/3.5.3.Final/jboss-logging-3.5.3.Final.jar:/home/ubuntu/.m2/repository/org/hibernate/common/hibernate-commons-annotations/6.0.6.Final/hibernate-commons-annotations-6.0.6.Final.jar:/home/ubuntu/.m2/repository/io/smallrye/jandex/3.1.2/jandex-3.1.2.jar:/home/ubuntu/.m2/repository/com/fasterxml/classmate/1.6.0/classmate-1.6.0.jar:/home/ubuntu/.m2/repository/net/bytebuddy/byte-buddy/1.14.12/byte-buddy-1.14.12.jar:/home/ubuntu/.m2/repository/org/glassfish/jaxb/jaxb-runtime/4.0.4/jaxb-runtime-4.0.4.jar:/home/ubuntu/.m2/repository/org/glassfish/jaxb/jaxb-core/4.0.4/jaxb-core-4.0.4.jar:/home/ubuntu/.m2/repository/org/eclipse/angus/angus-activation/2.0.1/angus-activation-2.0.1.jar:/home/ubuntu/.m2/repository/org/glassfish/jaxb/txw2/4.0.4/txw2-4.0.4.jar:/home/ubuntu/.m2/repository/com/sun/istack/istack-commons-runtime/4.1.2/istack-commons-runtime-4.1.2.jar:/home/ubuntu/.m2/repository/jakarta/inject/jakarta.inject-api/2.0.1/jakarta.inject-api-2.0.1.jar:/home/ubuntu/.m2/repository/org/antlr/antlr4-runtime/4.13.0/antlr4-runtime-4.13.0.jar:/home/ubuntu/.m2/repository/org/springframework/data/spring-data-jpa/3.2.3/spring-data-jpa-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/data/spring-data-commons/3.2.3/spring-data-commons-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/spring-orm/6.1.4/spring-orm-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-tx/6.1.4/spring-tx-6.1.4.jar:/home/ubuntu/.m2/repository/org/slf4j/slf4j-api/2.0.12/slf4j-api-2.0.12.jar:/home/ubuntu/.m2/repository/org/springframework/spring-aspects/6.1.4/spring-aspects-6.1.4.jar:/home/ubuntu/.m2/repository/com/h2database/h2/2.2.224/h2-2.2.224.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-starter-test/3.2.3/spring-boot-starter-test-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-test/3.2.3/spring-boot-test-3.2.3.jar:/home/ubuntu/.m2/repository/org/springframework/boot/spring-boot-test-autoconfigure/3.2.3/spring-boot-test-autoconfigure-3.2.3.jar:/home/ubuntu/.m2/repository/com/jayway/jsonpath/json-path/2.9.0/json-path-2.9.0.jar:/home/ubuntu/.m2/repository/jakarta/xml/bind/jakarta.xml.bind-api/4.0.1/jakarta.xml.bind-api-4.0.1.jar:/home/ubuntu/.m2/repository/jakarta/activation/jakarta.activation-api/2.1.2/jakarta.activation-api-2.1.2.jar:/home/ubuntu/.m2/repository/net/minidev/json-smart/2.5.0/json-smart-2.5.0.jar:/home/ubuntu/.m2/repository/net/minidev/accessors-smart/2.5.0/accessors-smart-2.5.0.jar:/home/ubuntu/.m2/repository/org/ow2/asm/asm/9.3/asm-9.3.jar:/home/ubuntu/.m2/repository/org/assertj/assertj-core/3.24.2/assertj-core-3.24.2.jar:/home/ubuntu/.m2/repository/org/awaitility/awaitility/4.2.0/awaitility-4.2.0.jar:/home/ubuntu/.m2/repository/org/hamcrest/hamcrest/2.2/hamcrest-2.2.jar:/home/ubuntu/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.2/junit-jupiter-5.10.2.jar:/home/ubuntu/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.2/junit-jupiter-api-5.10.2.jar:/home/ubuntu/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/ubuntu/.m2/repository/org/junit/platform/junit-platform-commons/1.10.2/junit-platform-commons-1.10.2.jar:/home/ubuntu/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/ubuntu/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.2/junit-jupiter-params-5.10.2.jar:/home/ubuntu/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.2/junit-jupiter-engine-5.10.2.jar:/home/ubuntu/.m2/repository/org/junit/platform/junit-platform-engine/1.10.2/junit-platform-engine-1.10.2.jar:/home/ubuntu/.m2/repository/org/mockito/mockito-core/5.7.0/mockito-core-5.7.0.jar:/home/ubuntu/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.12/byte-buddy-agent-1.14.12.jar:/home/ubuntu/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/ubuntu/.m2/repository/org/mockito/mockito-junit-jupiter/5.7.0/mockito-junit-jupiter-5.7.0.jar:/home/ubuntu/.m2/repository/org/skyscreamer/jsonassert/1.5.1/jsonassert-1.5.1.jar:/home/ubuntu/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar:/home/ubuntu/.m2/repository/org/springframework/spring-core/6.1.4/spring-core-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-jcl/6.1.4/spring-jcl-6.1.4.jar:/home/ubuntu/.m2/repository/org/springframework/spring-test/6.1.4/spring-test-6.1.4.jar:/home/ubuntu/.m2/repository/org/xmlunit/xmlunit-core/2.9.1/xmlunit-core-2.9.1.jar:"/>
+    <property name="test" value="none"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="user.home" value="/home/ubuntu"/>
+    <property name="user.language" value="en"/>
+    <property name="java.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.version.date" value="2026-11-17"/>
+    <property name="java.home" value="/usr/lib/jvm/java-17-openjdk-amd64"/>
+    <property name="file.separator" value="/"/>
+    <property name="basedir" value="/home/ubuntu/repos/uc-data-source-migration-jdbc-normalization"/>
+    <property name="java.vm.compressedOopsMode" value="Zero based"/>
+    <property name="line.separator" value="&#10;"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="FILE_LOG_CHARSET" value="UTF-8"/>
+    <property name="java.awt.headless" value="true"/>
+    <property name="surefire.real.class.path" value="/home/ubuntu/repos/uc-data-source-migration-jdbc-normalization/target/surefire/surefirebooter-20261202152255725_3.jar"/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="java.runtime.version" value="17.0.21.1+2-1-22.04.1-Ubuntu"/>
+    <property name="user.name" value="ubuntu"/>
+    <property name="path.separator" value=":"/>
+    <property name="os.version" value="6.8.0-1060-aws"/>
+    <property name="comparison.label" value="negative-check"/>
+    <property name="java.runtime.name" value="OpenJDK Runtime Environment"/>
+    <property name="file.encoding" value="UTF-8"/>
+    <property name="surefire.failIfNoSpecifiedTests" value="false"/>
+    <property name="java.vm.name" value="OpenJDK 64-Bit Server VM"/>
+    <property name="localRepository" value="/home/ubuntu/.m2/repository"/>
+    <property name="java.vendor.url.bug" value="https://bugs.launchpad.net/ubuntu/+source/openjdk-17"/>
+    <property name="java.io.tmpdir" value="/tmp"/>
+    <property name="catalina.home" value="/tmp/tomcat.0.12251690531195164759"/>
+    <property name="com.zaxxer.hikari.pool_number" value="1"/>
+    <property name="java.version" value="17.0.21.1"/>
+    <property name="user.dir" value="/home/ubuntu/repos/uc-data-source-migration-jdbc-normalization"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="PID" value="90847"/>
+    <property name="it.test" value="ApiRegressionIT"/>
+    <property name="CONSOLE_LOG_CHARSET" value="UTF-8"/>
+    <property name="catalina.base" value="/tmp/tomcat.0.12251690531195164759"/>
+    <property name="native.encoding" value="UTF-8"/>
+    <property name="java.library.path" value="/usr/java/packages/lib:/usr/lib/x86_64-linux-gnu/jni:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/lib/jni:/lib:/usr/lib"/>
+    <property name="java.vm.info" value="mixed mode, sharing"/>
+    <property name="java.vendor" value="Ubuntu"/>
+    <property name="java.vm.version" value="17.0.21.1+2-1-22.04.1-Ubuntu"/>
+    <property name="java.specification.maintenance.version" value="1"/>
+    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
+    <property name="java.class.version" value="61.0"/>
+    <property name="LOGGED_APPLICATION_NAME" value="[loan-service] "/>
+  </properties>
+  <testcase name="responseMatchesGolden(ApiCase)[1]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.538">
+    <system-out><![CDATA[15:22:56.109 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.workshop.loanservice.regression.ApiRegressionIT]: ApiRegressionIT does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+15:22:56.166 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.workshop.loanservice.LoanServiceApplication for test class com.workshop.loanservice.regression.ApiRegressionIT
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v3.2.3)
+
+2026-12-02T15:22:56.568Z  INFO 90847 --- [loan-service] [           main] c.w.l.regression.ApiRegressionIT         : Starting ApiRegressionIT using Java 17.0.21.1 with PID 90847 (started by ubuntu in /home/ubuntu/repos/uc-data-source-migration-jdbc-normalization)
+2026-12-02T15:22:56.569Z  INFO 90847 --- [loan-service] [           main] c.w.l.regression.ApiRegressionIT         : The following 1 profile is active: "test"
+2026-12-02T15:22:56.852Z  INFO 90847 --- [loan-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-02T15:22:56.882Z  INFO 90847 --- [loan-service] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 26 ms. Found 4 JPA repository interfaces.
+2026-12-02T15:22:57.120Z  INFO 90847 --- [loan-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 0 (http)
+2026-12-02T15:22:57.128Z  INFO 90847 --- [loan-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-02T15:22:57.129Z  INFO 90847 --- [loan-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.19]
+2026-12-02T15:22:57.153Z  INFO 90847 --- [loan-service] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-02T15:22:57.153Z  INFO 90847 --- [loan-service] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 575 ms
+2026-12-02T15:22:57.170Z  INFO 90847 --- [loan-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-02T15:22:57.259Z  INFO 90847 --- [loan-service] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:loandb-ceddaad9-e884-4004-a8d4-5ffbbc89c5cc user=SA
+2026-12-02T15:22:57.259Z  INFO 90847 --- [loan-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-02T15:22:57.266Z  INFO 90847 --- [loan-service] [           main] o.s.b.a.h2.H2ConsoleAutoConfiguration    : H2 console available at '/h2-console'. Database available at 'jdbc:h2:mem:loandb-ceddaad9-e884-4004-a8d4-5ffbbc89c5cc'
+2026-12-02T15:22:57.346Z  INFO 90847 --- [loan-service] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-02T15:22:57.369Z  INFO 90847 --- [loan-service] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.4.4.Final
+2026-12-02T15:22:57.384Z  INFO 90847 --- [loan-service] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-02T15:22:57.511Z  INFO 90847 --- [loan-service] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-02T15:22:57.539Z  WARN 90847 --- [loan-service] [           main] org.hibernate.orm.deprecation            : HHH90000025: H2Dialect does not need to be specified explicitly using 'hibernate.dialect' (remove the property setting and it will be selected by default)
+2026-12-02T15:22:57.972Z  INFO 90847 --- [loan-service] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-02T15:22:57.973Z  INFO 90847 --- [loan-service] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-02T15:22:58.253Z  WARN 90847 --- [loan-service] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-12-02T15:22:58.453Z  INFO 90847 --- [loan-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 36961 (http) with context path ''
+2026-12-02T15:22:58.459Z  INFO 90847 --- [loan-service] [           main] c.w.l.regression.ApiRegressionIT         : Started ApiRegressionIT in 2.04 seconds (process running for 2.705)
+2026-12-02T15:22:58.852Z  INFO 90847 --- [loan-service] [o-auto-1-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-02T15:22:58.852Z  INFO 90847 --- [loan-service] [o-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-02T15:22:58.853Z  INFO 90847 --- [loan-service] [o-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+Hibernate: select llp1_0.prod_cd,llp1_0.prod_desc_txt,llp1_0.prod_eff_dt,llp1_0.prod_exp_dt,llp1_0.prod_max_amt,llp1_0.prod_min_amt,llp1_0.prod_rt_typ,llp1_0.prod_stat_cd,llp1_0.prod_term_mos,llp1_0.prod_typ_cd from cdw_ln_prod llp1_0
+Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[2]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.025">
+    <failure message="[Differences for loan-LN-2019-00142] &#10;Expecting empty but was: [Difference[path=$.currentBalance, category=VALUE_CHANGED, expected=271432.57, actual=271432.56]]" type="java.lang.AssertionError"><![CDATA[java.lang.AssertionError: 
+[Differences for loan-LN-2019-00142] 
+Expecting empty but was: [Difference[path=$.currentBalance, category=VALUE_CHANGED, expected=271432.57, actual=271432.56]]
+	at com.workshop.loanservice.regression.ApiRegressionIT.responseMatchesGolden(ApiRegressionIT.java:82)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:183)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:183)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:183)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.AbstractList$RandomAccessSpliterator.forEachRemaining(AbstractList.java:720)
+	at java.base/java.util.stream.ReferencePipeline$Head.forEach(ReferencePipeline.java:762)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:992)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:150)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:173)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1625)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:150)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:173)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1625)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:150)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:173)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+]]></failure>
+    <system-out><![CDATA[Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0 where lla1_0.ln_acct_nbr=?
+Hibernate: select llp1_0.prod_cd,llp1_0.prod_desc_txt,llp1_0.prod_eff_dt,llp1_0.prod_exp_dt,llp1_0.prod_max_amt,llp1_0.prod_min_amt,llp1_0.prod_rt_typ,llp1_0.prod_stat_cd,llp1_0.prod_term_mos,llp1_0.prod_typ_cd from cdw_ln_prod llp1_0 where llp1_0.prod_cd=?
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[3]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.006">
+    <system-out><![CDATA[Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0 where lla1_0.ln_acct_nbr=?
+Hibernate: select llp1_0.prod_cd,llp1_0.prod_desc_txt,llp1_0.prod_eff_dt,llp1_0.prod_exp_dt,llp1_0.prod_max_amt,llp1_0.prod_min_amt,llp1_0.prod_rt_typ,llp1_0.prod_stat_cd,llp1_0.prod_term_mos,llp1_0.prod_typ_cd from cdw_ln_prod llp1_0 where llp1_0.prod_cd=?
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[4]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.007">
+    <system-out><![CDATA[Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0 where lla1_0.ln_acct_nbr=?
+Hibernate: select llp1_0.prod_cd,llp1_0.prod_desc_txt,llp1_0.prod_eff_dt,llp1_0.prod_exp_dt,llp1_0.prod_max_amt,llp1_0.prod_min_amt,llp1_0.prod_rt_typ,llp1_0.prod_stat_cd,llp1_0.prod_term_mos,llp1_0.prod_typ_cd from cdw_ln_prod llp1_0 where llp1_0.prod_cd=?
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[5]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.006">
+    <system-out><![CDATA[Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0 where lla1_0.ln_acct_nbr=?
+Hibernate: select llp1_0.prod_cd,llp1_0.prod_desc_txt,llp1_0.prod_eff_dt,llp1_0.prod_exp_dt,llp1_0.prod_max_amt,llp1_0.prod_min_amt,llp1_0.prod_rt_typ,llp1_0.prod_stat_cd,llp1_0.prod_term_mos,llp1_0.prod_typ_cd from cdw_ln_prod llp1_0 where llp1_0.prod_cd=?
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[6]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.007">
+    <system-out><![CDATA[Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0 where lla1_0.ln_acct_nbr=?
+Hibernate: select llp1_0.prod_cd,llp1_0.prod_desc_txt,llp1_0.prod_eff_dt,llp1_0.prod_exp_dt,llp1_0.prod_max_amt,llp1_0.prod_min_amt,llp1_0.prod_rt_typ,llp1_0.prod_stat_cd,llp1_0.prod_term_mos,llp1_0.prod_typ_cd from cdw_ln_prod llp1_0 where llp1_0.prod_cd=?
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[7]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.017">
+    <system-out><![CDATA[Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0 where lla1_0.ln_acct_nbr=?
+2026-12-02T15:22:59.063Z ERROR 90847 --- [loan-service] [o-auto-1-exec-7] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Request processing failed: java.lang.RuntimeException: Loan not found: LN-DOES-NOT-EXIST] with root cause
+
+java.lang.RuntimeException: Loan not found: LN-DOES-NOT-EXIST
+	at com.workshop.loanservice.service.LoanService.lambda$getLoanById$2(LoanService.java:60) ~[classes/:na]
+	at java.base/java.util.Optional.orElseThrow(Optional.java:403) ~[na:na]
+	at com.workshop.loanservice.service.LoanService.getLoanById(LoanService.java:60) ~[classes/:na]
+	at com.workshop.loanservice.controller.LoanController.getLoan(LoanController.java:30) ~[classes/:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[na:na]
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569) ~[na:na]
+	at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:259) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:192) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:118) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:920) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:830) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:87) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1089) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:979) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1014) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:903) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:564) ~[tomcat-embed-core-10.1.19.jar:6.0]
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:658) ~[tomcat-embed-core-10.1.19.jar:6.0]
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:205) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:149) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:51) ~[tomcat-embed-websocket-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:174) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:149) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:174) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:149) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:174) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:149) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:201) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:174) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:149) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:167) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:90) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:482) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:93) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:74) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:344) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:391) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:63) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:896) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:1744) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:52) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1191) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:659) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:63) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at java.base/java.lang.Thread.run(Thread.java:840) ~[na:na]
+
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[8]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.008">
+    <system-out><![CDATA[Hibernate: select lb1_0.borr_id,lb1_0.borr_addr_ln1,lb1_0.borr_addr_ln2,lb1_0.borr_ann_incm,lb1_0.borr_cty_nm,lb1_0.borr_cret_dt,lb1_0.borr_crdt_scr,lb1_0.borr_dob_dt,lb1_0.borr_email_addr,lb1_0.borr_emp_stat,lb1_0.borr_fst_nm,lb1_0.borr_lst_nm,lb1_0.borr_mid_init,lb1_0.borr_ph_nbr,lb1_0.borr_rec_typ,lb1_0.borr_ssn_encr,lb1_0.borr_st_cd,lb1_0.borr_stat_cd,lb1_0.borr_updt_dt,lb1_0.borr_zip_cd from cdw_borr_mstr lb1_0
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[9]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.017">
+    <system-out><![CDATA[Hibernate: select lb1_0.borr_id,lb1_0.borr_addr_ln1,lb1_0.borr_addr_ln2,lb1_0.borr_ann_incm,lb1_0.borr_cty_nm,lb1_0.borr_cret_dt,lb1_0.borr_crdt_scr,lb1_0.borr_dob_dt,lb1_0.borr_email_addr,lb1_0.borr_emp_stat,lb1_0.borr_fst_nm,lb1_0.borr_lst_nm,lb1_0.borr_mid_init,lb1_0.borr_ph_nbr,lb1_0.borr_rec_typ,lb1_0.borr_ssn_encr,lb1_0.borr_st_cd,lb1_0.borr_stat_cd,lb1_0.borr_updt_dt,lb1_0.borr_zip_cd from cdw_borr_mstr lb1_0 where lb1_0.borr_id=?
+Hibernate: select llp1_0.prod_cd,llp1_0.prod_desc_txt,llp1_0.prod_eff_dt,llp1_0.prod_exp_dt,llp1_0.prod_max_amt,llp1_0.prod_min_amt,llp1_0.prod_rt_typ,llp1_0.prod_stat_cd,llp1_0.prod_term_mos,llp1_0.prod_typ_cd from cdw_ln_prod llp1_0
+Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0 where lla1_0.borr_id=?
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[10]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.008">
+    <system-out><![CDATA[Hibernate: select lb1_0.borr_id,lb1_0.borr_addr_ln1,lb1_0.borr_addr_ln2,lb1_0.borr_ann_incm,lb1_0.borr_cty_nm,lb1_0.borr_cret_dt,lb1_0.borr_crdt_scr,lb1_0.borr_dob_dt,lb1_0.borr_email_addr,lb1_0.borr_emp_stat,lb1_0.borr_fst_nm,lb1_0.borr_lst_nm,lb1_0.borr_mid_init,lb1_0.borr_ph_nbr,lb1_0.borr_rec_typ,lb1_0.borr_ssn_encr,lb1_0.borr_st_cd,lb1_0.borr_stat_cd,lb1_0.borr_updt_dt,lb1_0.borr_zip_cd from cdw_borr_mstr lb1_0 where lb1_0.borr_id=?
+Hibernate: select llp1_0.prod_cd,llp1_0.prod_desc_txt,llp1_0.prod_eff_dt,llp1_0.prod_exp_dt,llp1_0.prod_max_amt,llp1_0.prod_min_amt,llp1_0.prod_rt_typ,llp1_0.prod_stat_cd,llp1_0.prod_term_mos,llp1_0.prod_typ_cd from cdw_ln_prod llp1_0
+Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0 where lla1_0.borr_id=?
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[11]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.008">
+    <system-out><![CDATA[Hibernate: select lb1_0.borr_id,lb1_0.borr_addr_ln1,lb1_0.borr_addr_ln2,lb1_0.borr_ann_incm,lb1_0.borr_cty_nm,lb1_0.borr_cret_dt,lb1_0.borr_crdt_scr,lb1_0.borr_dob_dt,lb1_0.borr_email_addr,lb1_0.borr_emp_stat,lb1_0.borr_fst_nm,lb1_0.borr_lst_nm,lb1_0.borr_mid_init,lb1_0.borr_ph_nbr,lb1_0.borr_rec_typ,lb1_0.borr_ssn_encr,lb1_0.borr_st_cd,lb1_0.borr_stat_cd,lb1_0.borr_updt_dt,lb1_0.borr_zip_cd from cdw_borr_mstr lb1_0 where lb1_0.borr_id=?
+Hibernate: select llp1_0.prod_cd,llp1_0.prod_desc_txt,llp1_0.prod_eff_dt,llp1_0.prod_exp_dt,llp1_0.prod_max_amt,llp1_0.prod_min_amt,llp1_0.prod_rt_typ,llp1_0.prod_stat_cd,llp1_0.prod_term_mos,llp1_0.prod_typ_cd from cdw_ln_prod llp1_0
+Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0 where lla1_0.borr_id=?
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[12]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.008">
+    <system-out><![CDATA[Hibernate: select lb1_0.borr_id,lb1_0.borr_addr_ln1,lb1_0.borr_addr_ln2,lb1_0.borr_ann_incm,lb1_0.borr_cty_nm,lb1_0.borr_cret_dt,lb1_0.borr_crdt_scr,lb1_0.borr_dob_dt,lb1_0.borr_email_addr,lb1_0.borr_emp_stat,lb1_0.borr_fst_nm,lb1_0.borr_lst_nm,lb1_0.borr_mid_init,lb1_0.borr_ph_nbr,lb1_0.borr_rec_typ,lb1_0.borr_ssn_encr,lb1_0.borr_st_cd,lb1_0.borr_stat_cd,lb1_0.borr_updt_dt,lb1_0.borr_zip_cd from cdw_borr_mstr lb1_0 where lb1_0.borr_id=?
+Hibernate: select llp1_0.prod_cd,llp1_0.prod_desc_txt,llp1_0.prod_eff_dt,llp1_0.prod_exp_dt,llp1_0.prod_max_amt,llp1_0.prod_min_amt,llp1_0.prod_rt_typ,llp1_0.prod_stat_cd,llp1_0.prod_term_mos,llp1_0.prod_typ_cd from cdw_ln_prod llp1_0
+Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0 where lla1_0.borr_id=?
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[13]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.007">
+    <system-out><![CDATA[Hibernate: select lb1_0.borr_id,lb1_0.borr_addr_ln1,lb1_0.borr_addr_ln2,lb1_0.borr_ann_incm,lb1_0.borr_cty_nm,lb1_0.borr_cret_dt,lb1_0.borr_crdt_scr,lb1_0.borr_dob_dt,lb1_0.borr_email_addr,lb1_0.borr_emp_stat,lb1_0.borr_fst_nm,lb1_0.borr_lst_nm,lb1_0.borr_mid_init,lb1_0.borr_ph_nbr,lb1_0.borr_rec_typ,lb1_0.borr_ssn_encr,lb1_0.borr_st_cd,lb1_0.borr_stat_cd,lb1_0.borr_updt_dt,lb1_0.borr_zip_cd from cdw_borr_mstr lb1_0 where lb1_0.borr_id=?
+Hibernate: select llp1_0.prod_cd,llp1_0.prod_desc_txt,llp1_0.prod_eff_dt,llp1_0.prod_exp_dt,llp1_0.prod_max_amt,llp1_0.prod_min_amt,llp1_0.prod_rt_typ,llp1_0.prod_stat_cd,llp1_0.prod_term_mos,llp1_0.prod_typ_cd from cdw_ln_prod llp1_0
+Hibernate: select lla1_0.ln_acct_nbr,lla1_0.prop_aprs_val,lla1_0.borr_fst_nm,lla1_0.borr_id,lla1_0.borr_lst_nm,lla1_0.borr_ssn_lst4,lla1_0.ln_cret_dt,lla1_0.ln_curr_bal,lla1_0.ln_dlq_days,lla1_0.ln_escrow_bal,lla1_0.ln_1st_pmt_dt,lla1_0.ln_int_rt,lla1_0.ln_ltv_pct,lla1_0.ln_mat_dt,lla1_0.ln_pmt_amt,lla1_0.ln_nxt_pmt_dt,lla1_0.ln_orig_amt,lla1_0.ln_orig_dt,lla1_0.prod_cd,lla1_0.prop_addr_ln1,lla1_0.prop_cty_nm,lla1_0.prop_st_cd,lla1_0.prop_typ_cd,lla1_0.prop_zip_cd,lla1_0.ln_stat_cd,lla1_0.ln_term_mos,lla1_0.ln_updt_dt from cdw_ln_acct lla1_0 where lla1_0.borr_id=?
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[14]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.006">
+    <system-out><![CDATA[Hibernate: select lb1_0.borr_id,lb1_0.borr_addr_ln1,lb1_0.borr_addr_ln2,lb1_0.borr_ann_incm,lb1_0.borr_cty_nm,lb1_0.borr_cret_dt,lb1_0.borr_crdt_scr,lb1_0.borr_dob_dt,lb1_0.borr_email_addr,lb1_0.borr_emp_stat,lb1_0.borr_fst_nm,lb1_0.borr_lst_nm,lb1_0.borr_mid_init,lb1_0.borr_ph_nbr,lb1_0.borr_rec_typ,lb1_0.borr_ssn_encr,lb1_0.borr_st_cd,lb1_0.borr_stat_cd,lb1_0.borr_updt_dt,lb1_0.borr_zip_cd from cdw_borr_mstr lb1_0 where lb1_0.borr_id=?
+2026-12-02T15:22:59.141Z ERROR 90847 --- [loan-service] [o-auto-1-exec-4] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Request processing failed: java.lang.RuntimeException: Borrower not found: B-DOES-NOT-EXIST] with root cause
+
+java.lang.RuntimeException: Borrower not found: B-DOES-NOT-EXIST
+	at com.workshop.loanservice.service.LoanService.lambda$getBorrowerById$3(LoanService.java:74) ~[classes/:na]
+	at java.base/java.util.Optional.orElseThrow(Optional.java:403) ~[na:na]
+	at com.workshop.loanservice.service.LoanService.getBorrowerById(LoanService.java:74) ~[classes/:na]
+	at com.workshop.loanservice.controller.BorrowerController.getBorrower(BorrowerController.java:29) ~[classes/:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[na:na]
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569) ~[na:na]
+	at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:259) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:192) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:118) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:920) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:830) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:87) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1089) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:979) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1014) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:903) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:564) ~[tomcat-embed-core-10.1.19.jar:6.0]
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885) ~[spring-webmvc-6.1.4.jar:6.1.4]
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:658) ~[tomcat-embed-core-10.1.19.jar:6.0]
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:205) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:149) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:51) ~[tomcat-embed-websocket-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:174) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:149) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:174) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:149) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:174) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:149) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:201) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.1.4.jar:6.1.4]
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:174) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:149) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:167) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:90) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:482) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:115) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:93) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:74) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:344) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:391) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:63) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:896) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:1744) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:52) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1191) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:659) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:63) ~[tomcat-embed-core-10.1.19.jar:10.1.19]
+	at java.base/java.lang.Thread.run(Thread.java:840) ~[na:na]
+
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[15]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.009">
+    <system-out><![CDATA[Hibernate: select lp1_0.pmt_seq_nbr,lp1_0.pmt_cret_dt,lp1_0.pmt_escrow_amt,lp1_0.pmt_int_amt,lp1_0.pmt_late_fee,lp1_0.ln_acct_nbr,lp1_0.pmt_dt,lp1_0.pmt_prin_amt,lp1_0.pmt_proc_dt,lp1_0.pmt_recv_dt,lp1_0.pmt_stat_cd,lp1_0.pmt_amt,lp1_0.pmt_typ_cd,lp1_0.pmt_updt_dt from cdw_pmt_hist lp1_0 where lp1_0.ln_acct_nbr=? order by lp1_0.pmt_dt desc
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[16]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.007">
+    <system-out><![CDATA[Hibernate: select lp1_0.pmt_seq_nbr,lp1_0.pmt_cret_dt,lp1_0.pmt_escrow_amt,lp1_0.pmt_int_amt,lp1_0.pmt_late_fee,lp1_0.ln_acct_nbr,lp1_0.pmt_dt,lp1_0.pmt_prin_amt,lp1_0.pmt_proc_dt,lp1_0.pmt_recv_dt,lp1_0.pmt_stat_cd,lp1_0.pmt_amt,lp1_0.pmt_typ_cd,lp1_0.pmt_updt_dt from cdw_pmt_hist lp1_0 where lp1_0.ln_acct_nbr=? order by lp1_0.pmt_dt desc
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[17]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.006">
+    <system-out><![CDATA[Hibernate: select lp1_0.pmt_seq_nbr,lp1_0.pmt_cret_dt,lp1_0.pmt_escrow_amt,lp1_0.pmt_int_amt,lp1_0.pmt_late_fee,lp1_0.ln_acct_nbr,lp1_0.pmt_dt,lp1_0.pmt_prin_amt,lp1_0.pmt_proc_dt,lp1_0.pmt_recv_dt,lp1_0.pmt_stat_cd,lp1_0.pmt_amt,lp1_0.pmt_typ_cd,lp1_0.pmt_updt_dt from cdw_pmt_hist lp1_0 where lp1_0.ln_acct_nbr=? order by lp1_0.pmt_dt desc
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[18]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.006">
+    <system-out><![CDATA[Hibernate: select lp1_0.pmt_seq_nbr,lp1_0.pmt_cret_dt,lp1_0.pmt_escrow_amt,lp1_0.pmt_int_amt,lp1_0.pmt_late_fee,lp1_0.ln_acct_nbr,lp1_0.pmt_dt,lp1_0.pmt_prin_amt,lp1_0.pmt_proc_dt,lp1_0.pmt_recv_dt,lp1_0.pmt_stat_cd,lp1_0.pmt_amt,lp1_0.pmt_typ_cd,lp1_0.pmt_updt_dt from cdw_pmt_hist lp1_0 where lp1_0.ln_acct_nbr=? order by lp1_0.pmt_dt desc
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[19]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.006">
+    <system-out><![CDATA[Hibernate: select lp1_0.pmt_seq_nbr,lp1_0.pmt_cret_dt,lp1_0.pmt_escrow_amt,lp1_0.pmt_int_amt,lp1_0.pmt_late_fee,lp1_0.ln_acct_nbr,lp1_0.pmt_dt,lp1_0.pmt_prin_amt,lp1_0.pmt_proc_dt,lp1_0.pmt_recv_dt,lp1_0.pmt_stat_cd,lp1_0.pmt_amt,lp1_0.pmt_typ_cd,lp1_0.pmt_updt_dt from cdw_pmt_hist lp1_0 where lp1_0.ln_acct_nbr=? order by lp1_0.pmt_dt desc
+]]></system-out>
+  </testcase>
+  <testcase name="responseMatchesGolden(ApiCase)[20]" classname="com.workshop.loanservice.regression.ApiRegressionIT" time="0.005">
+    <system-out><![CDATA[Hibernate: select lp1_0.pmt_seq_nbr,lp1_0.pmt_cret_dt,lp1_0.pmt_escrow_amt,lp1_0.pmt_int_amt,lp1_0.pmt_late_fee,lp1_0.ln_acct_nbr,lp1_0.pmt_dt,lp1_0.pmt_prin_amt,lp1_0.pmt_proc_dt,lp1_0.pmt_recv_dt,lp1_0.pmt_stat_cd,lp1_0.pmt_amt,lp1_0.pmt_typ_cd,lp1_0.pmt_updt_dt from cdw_pmt_hist lp1_0 where lp1_0.ln_acct_nbr=? order by lp1_0.pmt_dt desc
+]]></system-out>
+  </testcase>
+</testsuite>
