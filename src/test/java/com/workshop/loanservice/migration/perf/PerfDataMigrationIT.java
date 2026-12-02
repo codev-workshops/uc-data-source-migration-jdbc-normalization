@@ -1,9 +1,9 @@
-package com.workshop.loanservice.perf;
+package com.workshop.loanservice.migration.perf;
 
 import com.workshop.loanservice.migration.utility.CheckResult;
 import com.workshop.loanservice.migration.utility.MigrationRun;
 import com.workshop.loanservice.migration.utility.MigrationRunner;
-import com.workshop.loanservice.perf.PerfDataGenerator.Tier;
+import com.workshop.loanservice.migration.perf.PerfDataGenerator.Tier;
 import com.workshop.loanservice.support.IsolatedDatabaseTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

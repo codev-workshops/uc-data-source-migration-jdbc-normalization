@@ -1,6 +1,7 @@
-package com.workshop.loanservice.service;
+package com.workshop.loanservice.migration.regression;
 
 import com.workshop.loanservice.dto.PaymentDto;
+import com.workshop.loanservice.service.LoanOperations;
 import com.workshop.loanservice.migration.utility.MigrationRunner;
 import com.workshop.loanservice.support.IsolatedDatabaseTest;
 import org.junit.jupiter.api.Test;

@@ -14,7 +14,7 @@ Data: 1,000 borrowers, 20 products, 2,000 loans, 24,000 payments; seed 20251202.
 
 Unit: milliseconds (ms) per call, shown as median / p95 / max of 30 measured runs after 5 warm-ups. 0.00 means under 0.005 ms.
 
-V1 legacy as is; V2 legacy plus equivalent indexes (`perf/legacy-indexes.sql`); V3 modern. Speed-up is the legacy median divided by the modern median: above 1x the modern side is faster.
+V1 legacy as is; V2 legacy plus equivalent indexes (`migration/perf/legacy-indexes.sql`); V3 modern. Speed-up is the legacy median divided by the modern median: above 1x the modern side is faster.
 
 | Group | Operation | V1 legacy (ms) | V2 legacy + indexes (ms) | V3 modern (ms) | Modern speed-up vs V1 (x) | vs V2 (x) |
 |---|---|---|---|---|---|---|

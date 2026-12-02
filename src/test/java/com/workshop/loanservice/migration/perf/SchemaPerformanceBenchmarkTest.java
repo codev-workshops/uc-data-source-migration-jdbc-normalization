@@ -1,4 +1,4 @@
-package com.workshop.loanservice.perf;
+package com.workshop.loanservice.migration.perf;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -9,8 +9,8 @@ import com.workshop.loanservice.migration.parallelrun.ParallelRunComparator;
 import com.workshop.loanservice.migration.utility.CheckResult;
 import com.workshop.loanservice.migration.utility.MigrationRun;
 import com.workshop.loanservice.migration.utility.MigrationRunner;
-import com.workshop.loanservice.perf.PerfDataGenerator.Dataset;
-import com.workshop.loanservice.perf.PerfDataGenerator.Tier;
+import com.workshop.loanservice.migration.perf.PerfDataGenerator.Dataset;
+import com.workshop.loanservice.migration.perf.PerfDataGenerator.Tier;
 import com.workshop.loanservice.repository.LoanAccountRepository;
 import com.workshop.loanservice.repository.PaymentRepository;
 import com.workshop.loanservice.service.LoanOperations;
@@ -23,7 +23,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -50,9 +49,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * accuracy suite passed. P1 generate legacy rows, P2 migrate them with the real utility, P3 verify, P4 measure.
  */
 @Tag("performance")
-@ActiveProfiles("perf")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
         "app.loan-service.mode=modern",
+        "spring.jpa.show-sql=false",
+        "logging.level.root=WARN",
+        "logging.level.com.workshop.loanservice.migration.perf=INFO",
         "app.loan-service.fail-on-empty-modern=false",
         "app.migration.enabled=true",
         "app.migration.report-dir=target/perf/migration/reports",
@@ -76,7 +77,7 @@ class SchemaPerformanceBenchmarkTest {
         return "jdbc:h2:file:" + file + ";INIT=CREATE SCHEMA IF NOT EXISTS " + schema + "\\;SET SCHEMA " + schema;
     }
 
-    @Value("${app.perf.scale}")
+    @Value("${app.perf.scale:small}")
     String scale;
     @Autowired
     MigrationRunner runner;
@@ -140,7 +141,7 @@ class SchemaPerformanceBenchmarkTest {
 
         Map<String, Long> sizes = sizes(jdbc);
         measureAll("V1", legacy, loanIds, borrowerIds, typedQueries, tier);
-        new ResourceDatabasePopulator(new ClassPathResource("perf/legacy-indexes.sql")).execute(legacyDataSource);
+        new ResourceDatabasePopulator(new ClassPathResource("migration/perf/legacy-indexes.sql")).execute(legacyDataSource);
         measureAll("V2", legacy, loanIds, borrowerIds, typedQueries, tier);
 
         writeReport(tier, generateMs, migrateMs, run, approved, sizes);
@@ -299,7 +300,7 @@ class SchemaPerformanceBenchmarkTest {
                 + "): 0 discrepancies; approved differences " + approved + ".\n");
         md.append("- Q3: legacy and modern queries return the same answer.\n\n");
         md.append("## Timings\n\nUnit: milliseconds (ms) per call, shown as median / p95 / max of " + MEASURED + " measured runs after " + WARMUP + " warm-ups. 0.00 means under 0.005 ms.\n\n");
-        md.append("V1 legacy as is; V2 legacy plus equivalent indexes (`perf/legacy-indexes.sql`); V3 modern. Speed-up is the legacy median divided by the modern median: above 1x the modern side is faster.\n\n");
+        md.append("V1 legacy as is; V2 legacy plus equivalent indexes (`migration/perf/legacy-indexes.sql`); V3 modern. Speed-up is the legacy median divided by the modern median: above 1x the modern side is faster.\n\n");
         md.append("| Group | Operation | V1 legacy (ms) | V2 legacy + indexes (ms) | V3 modern (ms) | Modern speed-up vs V1 (x) | vs V2 (x) |\n|---|---|---|---|---|---|---|\n");
         StringBuilder json = new StringBuilder("{\"tier\":\"" + tier.name() + "\",\"timingsMs\":{");
         timings.forEach((key, v) -> {

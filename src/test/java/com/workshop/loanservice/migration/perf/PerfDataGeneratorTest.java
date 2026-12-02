@@ -1,7 +1,7 @@
-package com.workshop.loanservice.perf;
+package com.workshop.loanservice.migration.perf;
 
-import com.workshop.loanservice.perf.PerfDataGenerator.Dataset;
-import com.workshop.loanservice.perf.PerfDataGenerator.Tier;
+import com.workshop.loanservice.migration.perf.PerfDataGenerator.Dataset;
+import com.workshop.loanservice.migration.perf.PerfDataGenerator.Tier;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;

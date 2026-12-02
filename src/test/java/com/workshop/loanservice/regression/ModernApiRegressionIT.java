@@ -1,25 +1,27 @@
 package com.workshop.loanservice.regression;
 
-import com.workshop.loanservice.migration.utility.MigrationRunner;
 import org.junit.jupiter.api.BeforeAll;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.TestPropertySource;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import javax.sql.DataSource;
 
-/** The same 20 golden cases in {@code mode=modern}, after {@code --migrate}: exact except ID1 and ID2. */
-@TestPropertySource(properties = {
-        "app.loan-service.mode=modern", "app.loan-service.fail-on-empty-modern=false", "app.migration.enabled=true",
-        "app.migration.report-dir=target/migration-test/reports",
-        "app.migration.audit-log=target/migration-test/migration-audit.log", "app.backup.dir=target/migration-test/backups"})
+/**
+ * The same 20 golden cases in {@code mode=modern}, on the migrated seed data: exact except ID1 and ID2.
+ * The data comes from {@code golden/modern-seed-data.sql}, which {@code ModernSeedFixtureIT} proves equals the
+ * {@code --migrate} output, so this test needs no migration code and survives its removal.
+ */
+@TestPropertySource(properties = {"app.loan-service.mode=modern", "app.loan-service.fail-on-empty-modern=false"})
 class ModernApiRegressionIT extends ApiRegressionIT {
 
     @Autowired
-    MigrationRunner runner;
+    DataSource modernDataSource;
 
     @BeforeAll
-    void migrate() {
-        assertThat(runner.migrate()).as("--migrate on the seed data").isZero();
+    void loadMigratedSeed() {
+        new ResourceDatabasePopulator(new ClassPathResource("golden/modern-seed-data.sql")).execute(modernDataSource);
     }
 
     @Override

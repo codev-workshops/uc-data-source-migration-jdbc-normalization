@@ -1,4 +1,4 @@
-package com.workshop.loanservice.integrity;
+package com.workshop.loanservice.migration;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +25,23 @@ class MigrationBoundaryTest {
                     .toList();
             assertThat(violations).isEmpty();
         }
+    }
+
+    @Test
+    void noTestOrTestResourceOutsideMigrationReferencesIt() throws IOException {
+        List<Path> violations = new java.util.ArrayList<>();
+        for (Path root : List.of(Path.of("src", "test", "java"), Path.of("src", "test", "resources"))) {
+            try (Stream<Path> files = Files.walk(root)) {
+                files.filter(Files::isRegularFile)
+                        .filter(p -> !p.toString().contains("/loanservice/migration/"))
+                        .filter(p -> !p.startsWith(Path.of("src", "test", "resources", "migration")))
+                        .filter(p -> !p.endsWith("MigrationBoundaryTest.java"))
+                        .filter(p -> read(p).contains("com.workshop.loanservice.migration") || read(p).contains("MigrationRunner")
+                                || MIGRATION_ONLY_PROPERTIES.stream().anyMatch(read(p)::contains))
+                        .forEach(violations::add);
+            }
+        }
+        assertThat(violations).as("removing the migration folders must not break these").isEmpty();
     }
 
     @Test

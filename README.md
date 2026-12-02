@@ -6,27 +6,26 @@ A small Spring Boot loan management application that currently connects to a **l
 
 This app manages loan data: borrowers, loan products, loan accounts, and payment history. It currently reads from legacy tables with denormalized structures, cryptic column names, and outdated patterns. The goal is to rewire it to use a normalized modern schema with clear naming conventions.
 
-## Architecture
+## Migration status
+
+The migration is implemented (Tasks 1 to 5). The API is served from the **modern** schema by default
+(`app.loan-service.mode=modern`); the legacy code stays in the repository, flagged `@Deprecated`, for rollback.
+Decisions, limitations, production blockers and how to run each part: **[docs/DATA_SOURCE_MIGRATION_NOTES.md](docs/DATA_SOURCE_MIGRATION_NOTES.md)**.
 
 ```
-┌─────────────────────────────┐
-│   Loan Service (Spring Boot)│
-│                             │
-│  Controllers ─► Services    │
-│                  │          │
-│              Repositories   │
-│                  │          │
-│         Legacy DataSource   │  ← YOU ARE HERE
-│         (H2 / legacy schema)│
-│                             │
-│         Modern DataSource   │  ← MIGRATE TO HERE
-│         (H2 / modern schema)│
-└─────────────────────────────┘
+┌──────────────────────────────────────────────┐
+│ Loan Service (Spring Boot)                    │
+│  Controllers ─► LoanOperations                │
+│                  ├─ modern   (default)        │ ─► MODERN schema (Flyway V1, typed, normalized)
+│                  ├─ legacy   (rollback)       │ ─► LEGACY schema (unchanged, never written)
+│                  └─ migration (parallel run)  │ ─► both, compared on every request
+│  --migrate: backup, migrate, check, report    │   LEGACY ─► MODERN
+└──────────────────────────────────────────────┘
 ```
 
-## Current State (Legacy)
+## Legacy schema (source)
 
-The app connects to legacy tables:
+The legacy tables:
 - `CDW_BORR_MSTR` — Borrower master (denormalized, cryptic columns)
 - `CDW_LN_PROD` — Loan products
 - `CDW_LN_ACCT` — Loan accounts (wide table with embedded borrower data)
@@ -34,9 +33,9 @@ The app connects to legacy tables:
 
 See `data/legacy-schema/` for full DDL and `data/mappings/` for column-level mappings.
 
-## Target State (Modern)
+## Modern schema (target)
 
-Migrate to normalized tables:
+The normalized tables:
 - `borrowers` — Clean borrower records
 - `loan_products` — Product catalog
 - `loan_accounts` — Normalized loan accounts with foreign keys
@@ -47,8 +46,14 @@ See `data/modern-schema/` for target DDL.
 ## Quick Start
 
 ```bash
-./mvnw spring-boot:run
+./mvnw -DskipTests package
+java -jar target/loan-service-1.0.0.jar --migrate    # once: backup, LEGACY -> MODERN, checks, report (exit 0 = success)
+java -jar target/loan-service-1.0.0.jar              # serves the API from MODERN (default)
+java -jar target/loan-service-1.0.0.jar --app.loan-service.mode=legacy   # rollback: the original legacy code path
 ```
+
+`mode=modern` refuses to start until `--migrate` has filled the `MODERN` schema. `./mvnw verify` runs the full suite;
+`./mvnw verify -Pperformance` adds the benchmark.
 
 The app runs on `http://localhost:8080` with endpoints:
 - `GET /api/loans` — List all loans

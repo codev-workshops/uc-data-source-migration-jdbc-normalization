@@ -1093,8 +1093,7 @@ src/test/java/com/workshop/loanservice/
 ├── SchemaConformanceTest.java               NEW (S1)
 ├── CheckConstraintTest.java                 NEW (S1) DV5: each CHECK rejects invalid and accepts every allowed value
 ├── MappingCoverageTest.java                 NEW (S2)
-├── perf/                                    NEW (S4B) PerfDataGenerator, SchemaPerformanceBenchmarkTest
-├── MigrationBoundaryTest.java               NEW (S2) nothing outside migration imports migration.*; no migration-only resource or property outside the migration folders
+├── MigrationBoundaryTest.java               NEW (S2, tests added S5) no main or test code outside migration uses migration.*; no migration-only resource or property outside the migration folders
 ├── LegacyModeWithoutMigrationTest.java      NEW (S2) mode=legacy starts and replays exactly on a never-migrated database
 ├── migration/                               NEW (S2, S3B) removable with the package
 │   ├── DiscrepancyGateIT.java               R3 go-live gate: zero MIGRATION_DISCREPANCY events
@@ -1103,7 +1102,9 @@ src/test/java/com/workshop/loanservice/
 │   ├── IntegrityCheckIT.java                checks pass, detect a planted mismatch, read-only, 409, 404
 │   ├── MigrationRouteRuntimeIT.java         runtime switches, 400 on unknown value, 404 outside migration mode
 │   ├── MigrationLoanServiceTest.java        routes, errors, comparison, timing
-│   └── AdminAccessIT.java                   admin on 8081 only; 404 on 8080; Origin and token checks
+│   ├── AdminAccessIT.java                   admin on 8081 only; 404 on 8080; Origin and token checks
+│   ├── perf/                                NEW (S4B, moved here in S5) PerfDataGenerator, SchemaPerformanceBenchmarkTest
+│   └── regression/                          NEW (S5) ModernSeedFixtureIT (fixture = --migrate output), ModernPaymentOrderIT
 ├── regression/                              NEW (S0)  API golden harness
 │   ├── ApiCase.java, ApiCaseCatalog.java
 │   ├── GoldenStore.java, JsonPayloadComparator.java
@@ -1120,8 +1121,8 @@ src/test/resources/
 ├── golden/api/<case>.body.json, <case>.meta.json   NEW (S0)  recorded once, never edited after
 ├── golden/allowed-differences.json          NEW (S3)
 ├── golden/data/expected-modern-rows.json    NEW (S2)  reviewed, independent expected values
-├── application-perf.properties              NEW (S4B) legacy_perf / modern_perf databases, app.perf.scale, discrepancy-check.enabled=false
-└── perf/legacy-indexes.sql                  NEW (S4B) perf-only V2 indexes; schema-legacy.sql untouched
+├── golden/modern-seed-data.sql              NEW (S5)  migrated seed rows for ModernApiRegressionIT, checked by ModernSeedFixtureIT
+└── migration/perf/legacy-indexes.sql        NEW (S4B, moved in S5) perf-only V2 indexes; schema-legacy.sql untouched
 
 docs/
 ├── CHANGELOG.md                             updated in every story
@@ -1303,7 +1304,7 @@ The tiers are deliberately small: this is a test assignment, and the benchmark o
 | Variant | Schema | What it shows |
 |---|---|---|
 | V1 Legacy as is | `schema-legacy.sql`, unchanged | Today's real performance |
-| V2 Legacy + equivalent indexes | V1 plus a **perf-only** `perf/legacy-indexes.sql` in test resources, matching the modern indexes on the legacy columns | How much comes from indexing alone. The frozen `schema-legacy.sql` isn't touched |
+| V2 Legacy + equivalent indexes | V1 plus a **perf-only** `migration/perf/legacy-indexes.sql` in test resources, matching the modern indexes on the legacy columns | How much comes from indexing alone. The frozen `schema-legacy.sql` isn't touched |
 | V3 Modern | Flyway `db/migration/V1__create_modern_tables.sql` | Typed columns, foreign keys and indexes together |
 
 So V1 against V3 is the headline result, and V2 against V3 is the effect of the types alone.
@@ -1487,7 +1488,7 @@ Stages 1 to 4 run in **one running application** in `mode=migration`, with the r
 
 **S4B: Performance dataset and benchmark (B3).** Branch `feature/rakhitha/s4b-performance`. Depends on S4: all accuracy work is complete, and the R1, R2 and R3 checks pass.
 - *As an* architect, *I want* to compare legacy and modern performance on realistic data volumes, *so that* the benefit of the typed schema is measured rather than assumed.
-- Work: `PerfDataGenerator`, the `perf` profile and databases, `perf/legacy-indexes.sql` (V2), `SchemaPerformanceBenchmarkTest` (Q1 to Q4), the Maven `performance` profile, and the report under `docs/test-reports/perf/`.
+- Work: `PerfDataGenerator`, the benchmark databases, `migration/perf/legacy-indexes.sql` (V2), `SchemaPerformanceBenchmarkTest` (Q1 to Q4), the Maven `performance` profile, and the report under `docs/test-reports/perf/`.
 - Acceptance:
   - data is generated only in legacy format and moved to modern only by the S2 migration code;
   - the benchmark doesn't run if any accuracy test fails;

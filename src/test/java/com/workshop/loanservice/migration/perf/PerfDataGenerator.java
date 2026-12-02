@@ -1,4 +1,4 @@
-package com.workshop.loanservice.perf;
+package com.workshop.loanservice.migration.perf;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
