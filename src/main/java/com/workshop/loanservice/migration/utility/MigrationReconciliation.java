@@ -152,8 +152,8 @@ public class MigrationReconciliation {
         List<String> failures = new ArrayList<>();
         for (Map<String, Object> loan : loans) {
             Map<String, Object> master = byId.get(key(loan, "BORR_ID"));
-            if (master != null && (!key(master, "BORR_FST_NM").equals(key(loan, "BORR_FST_NM"))
-                    || !key(master, "BORR_LST_NM").equals(key(loan, "BORR_LST_NM")))) {
+            if (master != null && (!Objects.equals(master.get("BORR_FST_NM"), loan.get("BORR_FST_NM"))
+                    || !Objects.equals(master.get("BORR_LST_NM"), loan.get("BORR_LST_NM")))) {
                 failures.add(key(loan, "LN_ACCT_NBR") + " copied name differs from " + key(loan, "BORR_ID"));
             }
         }

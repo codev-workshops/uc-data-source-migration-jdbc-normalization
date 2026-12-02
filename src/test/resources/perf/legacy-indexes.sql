@@ -1,0 +1,7 @@
+-- Perf-only (variant V2): the modern indexes on the equivalent legacy columns. schema-legacy.sql stays unchanged.
+CREATE INDEX IF NOT EXISTS LEGACY.perf_idx_borr_email ON LEGACY.CDW_BORR_MSTR(BORR_EMAIL_ADDR);
+CREATE INDEX IF NOT EXISTS LEGACY.perf_idx_borr_status ON LEGACY.CDW_BORR_MSTR(BORR_STAT_CD);
+CREATE INDEX IF NOT EXISTS LEGACY.perf_idx_ln_borrower ON LEGACY.CDW_LN_ACCT(BORR_ID);
+CREATE INDEX IF NOT EXISTS LEGACY.perf_idx_ln_status ON LEGACY.CDW_LN_ACCT(LN_STAT_CD);
+CREATE INDEX IF NOT EXISTS LEGACY.perf_idx_pmt_loan ON LEGACY.CDW_PMT_HIST(LN_ACCT_NBR);
+CREATE INDEX IF NOT EXISTS LEGACY.perf_idx_pmt_date ON LEGACY.CDW_PMT_HIST(PMT_DT);

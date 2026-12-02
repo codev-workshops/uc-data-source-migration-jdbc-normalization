@@ -95,7 +95,7 @@ flowchart TD
 
 **Rejections (R4):** only non-operational records with an approved reason (`DUPLICATE`, `INCOMPLETE_INACTIVE`, `OBSOLETE`). Any rejected operational record (loans `ACT`/`DFT`/`FRB`, their borrowers, products and payments) blocks go-live.
 
-**Change log:** every non-standard change is one line in `migration-changes.csv` (`ID_GENERATED`, `BLANK_TO_NULL`, `TRIMMED`, `REJECTED`, `CHILD_OF_REJECTED`, `DUPLICATE_SKIPPED`, `ALREADY_MIGRATED_SKIPPED`, `DATA_QUALITY`). SSN, email and phone are masked.
+**Change log:** every non-standard change is one line in `migration-changes.csv` (`ID_GENERATED`, `BLANK_TO_NULL`, `TRIMMED`, `KEPT_AS_STORED`, `REJECTED`, `CHILD_OF_REJECTED`, `DUPLICATE_SKIPPED`, `ALREADY_MIGRATED_SKIPPED`, `DATA_QUALITY`). SSN, email and phone are masked.
 
 **Audit:** `MIGRATION_AUDIT` writes to its own non-rotating file `logs/migration-audit.log`.
 

@@ -80,6 +80,35 @@ public class RowContext {
         return value;
     }
 
+    /**
+     * C10: text the API returns is stored exactly as legacy holds it (no trim, no blank to {@code NULL}), so the
+     * API keeps returning the same value. A blank or padded value is logged as {@code KEPT_AS_STORED}.
+     */
+    public String verbatim(String column, int maxLength, boolean required) {
+        String raw = raw(column);
+        if (raw == null || (required && raw.isBlank())) {
+            return missing(column, raw, required);
+        }
+        if (raw.length() > maxLength) {
+            errors.add(new Error(column, raw, "TOO_LONG", "longer than " + maxLength + " characters"));
+            return null;
+        }
+        if (raw.isBlank() || !raw.equals(raw.strip())) {
+            changes.add(new PendingChange(column, raw, raw, "KEPT_AS_STORED"));
+        }
+        converted(column, "COPY");
+        return raw;
+    }
+
+    /** C10 for an optional code the API returns: a blank value is kept as stored, any other value is mapped. */
+    public String apiCode(String column, int maxLength, Function<String, String> mapping) {
+        String raw = raw(column);
+        if (raw != null && raw.isBlank()) {
+            return verbatim(column, maxLength, false);
+        }
+        return code(column, false, mapping);
+    }
+
     /** Direct copy without trimming, for values that must stay byte-identical (C7: {@code BORR_SSN_ENCR}). */
     public String exact(String column, int maxLength) {
         String raw = raw(column);

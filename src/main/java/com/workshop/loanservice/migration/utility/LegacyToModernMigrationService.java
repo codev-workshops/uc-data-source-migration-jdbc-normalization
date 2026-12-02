@@ -78,20 +78,20 @@ public class LegacyToModernMigrationService {
     public Map<String, Object> mapBorrower(RowContext c) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("external_id", c.key("BORR_ID", 20));
-        m.put("first_name", c.copy("BORR_FST_NM", 50, true));
-        m.put("last_name", c.copy("BORR_LST_NM", 50, true));
-        m.put("middle_initial", c.copy("BORR_MID_INIT", 1, false));
+        m.put("first_name", c.verbatim("BORR_FST_NM", 50, true));
+        m.put("last_name", c.verbatim("BORR_LST_NM", 50, true));
+        m.put("middle_initial", c.verbatim("BORR_MID_INIT", 1, false));
         m.put("ssn_hash", c.exact("BORR_SSN_ENCR", 100));
         m.put("date_of_birth", c.date("BORR_DOB_DT", false));
         m.put("address_line1", c.copy("BORR_ADDR_LN1", 100, false));
         m.put("address_line2", c.copy("BORR_ADDR_LN2", 100, false));
-        m.put("city", c.copy("BORR_CTY_NM", 50, false));
-        m.put("state", c.copy("BORR_ST_CD", 2, false));
+        m.put("city", c.verbatim("BORR_CTY_NM", 50, false));
+        m.put("state", c.verbatim("BORR_ST_CD", 2, false));
         m.put("zip_code", c.copy("BORR_ZIP_CD", 10, false));
-        m.put("phone", c.copy("BORR_PH_NBR", 15, false));
-        m.put("email", c.copy("BORR_EMAIL_ADDR", 100, false));
+        m.put("phone", c.verbatim("BORR_PH_NBR", 15, false));
+        m.put("email", c.verbatim("BORR_EMAIL_ADDR", 100, false));
         m.put("credit_score", c.integer("BORR_CRDT_SCR", false));
-        m.put("employment_status", c.copy("BORR_EMP_STAT", 20, false));
+        m.put("employment_status", c.verbatim("BORR_EMP_STAT", 20, false));
         m.put("annual_income", c.decimal("BORR_ANN_INCM", 12, 2, false));
         m.put("status", c.code("BORR_STAT_CD", true, codes::borrowerStatus));
         m.put("created_at", c.timestamp("BORR_CRET_DT", false));
@@ -103,7 +103,7 @@ public class LegacyToModernMigrationService {
     public Map<String, Object> mapProduct(RowContext c) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("code", c.key("PROD_CD", 10));
-        m.put("name", c.copy("PROD_DESC_TXT", 200, true));
+        m.put("name", c.verbatim("PROD_DESC_TXT", 200, true));
         m.put("type", c.copy("PROD_TYP_CD", 5, true));
         m.put("term_months", c.integer("PROD_TERM_MOS", true));
         m.put("rate_type", c.code("PROD_RT_TYP", true, codes::rateType));
@@ -135,11 +135,11 @@ public class LegacyToModernMigrationService {
         m.put("delinquency_days", c.integer("LN_DLQ_DAYS", false));
         m.put("escrow_balance", c.decimal("LN_ESCROW_BAL", 10, 2, false));
         m.put("ltv_percent", c.decimal("LN_LTV_PCT", 5, 2, false));
-        m.put("property_address", c.copy("PROP_ADDR_LN1", 100, false));
-        m.put("property_city", c.copy("PROP_CTY_NM", 50, false));
-        m.put("property_state", c.copy("PROP_ST_CD", 2, false));
-        m.put("property_zip", c.copy("PROP_ZIP_CD", 10, false));
-        m.put("property_type", c.code("PROP_TYP_CD", false, codes::propertyType));
+        m.put("property_address", c.verbatim("PROP_ADDR_LN1", 100, false));
+        m.put("property_city", c.verbatim("PROP_CTY_NM", 50, false));
+        m.put("property_state", c.verbatim("PROP_ST_CD", 2, false));
+        m.put("property_zip", c.verbatim("PROP_ZIP_CD", 10, false));
+        m.put("property_type", c.apiCode("PROP_TYP_CD", 30, codes::propertyType));
         m.put("appraised_value", c.decimal("PROP_APRS_VAL", 12, 2, false));
         m.put("created_at", c.timestamp("LN_CRET_DT", false));
         m.put("updated_at", c.timestamp("LN_UPDT_DT", false));

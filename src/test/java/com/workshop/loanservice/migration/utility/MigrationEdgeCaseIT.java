@@ -45,11 +45,15 @@ class MigrationEdgeCaseIT extends MigrationTestSupport {
 
     @Test
     void trimsAndBlanksAreMigratedAndLogged() {
-        legacy.update("UPDATE LEGACY.CDW_BORR_MSTR SET BORR_FST_NM = '  James ', BORR_EMAIL_ADDR = '  ' WHERE BORR_ID = 'B-10001'");
+        legacy.update("UPDATE LEGACY.CDW_BORR_MSTR SET BORR_ADDR_LN1 = '  1 Main St ', BORR_ZIP_CD = '  ',"
+                + " BORR_CTY_NM = ' Springfield ', BORR_EMAIL_ADDR = '  ' WHERE BORR_ID = 'B-10001'");
         assertThat(runner.migrate()).isZero();
-        assertThat(changes("TRIMMED")).extracting(Change::column).containsExactly("BORR_FST_NM");
-        assertThat(changes("BLANK_TO_NULL")).extracting(Change::column, Change::legacyValue).containsExactly(org.assertj.core.groups.Tuple.tuple("BORR_EMAIL_ADDR", "****"));
-        assertThat(modern.queryForObject("SELECT first_name FROM MODERN.borrowers WHERE external_id = 'B-10001'", String.class)).isEqualTo("James");
+        assertThat(changes("TRIMMED")).extracting(Change::column).containsExactly("BORR_ADDR_LN1");
+        assertThat(changes("BLANK_TO_NULL")).extracting(Change::column).containsExactly("BORR_ZIP_CD");
+        assertThat(changes("KEPT_AS_STORED")).extracting(Change::column).containsExactly("BORR_CTY_NM", "BORR_EMAIL_ADDR");
+        assertThat(modern.queryForMap("SELECT address_line1, zip_code, city, email FROM MODERN.borrowers WHERE external_id = 'B-10001'"))
+                .containsEntry("ADDRESS_LINE1", "1 Main St").containsEntry("ZIP_CODE", null)
+                .containsEntry("CITY", " Springfield ").containsEntry("EMAIL", "  ");
     }
 
     @Test
