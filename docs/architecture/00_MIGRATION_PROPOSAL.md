@@ -1235,12 +1235,12 @@ The label is set with `-Dcomparison.label=03-after-s3-rewire`.
 
 ### 7.4 Saving the before and after test reports
 After each story (S0, S1, S2, S3, S5):
-1. Run `./mvnw clean test -Dcomparison.label=<NN-story>`.
-2. Copy `target/api-comparison/<NN-story>/` and `target/surefire-reports/*.xml` into `docs/test-reports/<NN-story>/`.
-3. Add a link to that folder in the story's change log entry.
+1. Run `./mvnw clean verify -Dcomparison.label=<NN-story>`. The reports (payloads, diffs, summaries) are written under `target/api-comparison/<NN-story>*/` and are **not committed**: any unapproved difference fails the build, and the reports can be regenerated at any time.
+2. Record the test result (counts and failures) in the story.
+3. **Committed comparison inputs only:** the S0 baseline in `docs/test-reports/00-baseline/`, the golden files and `allowed-differences.json`. S4 also commits one short final summary, `docs/test-reports/04-final/README.md`: the 20 cases in every mode and the approved differences, without payloads.
 4. **S2 and S5 only:** run `java -jar target/loan-service.jar --migrate` on a fresh `./data/db/` with the seed data. Commit its report, change log, `migration.log` and backup manifest to `docs/test-reports/02-migration/` (S2) or `docs/test-reports/05-final/migration/` (S5).
 
-So `docs/test-reports/00-baseline/` holds the "before" report, and each later folder is an "after" that can be compared with it. Step 2 is a documented manual copy, to avoid adding a Maven plugin (ADR-12).
+So `docs/test-reports/00-baseline/` holds the "before" report, and every build regenerates the "after" reports against it. Per-story report folders were committed up to S3B and removed in S4 to keep reviews small.
 
 ### 7.5 Data-level validation (columns the API doesn't show)
 - **`golden/data/expected-modern-rows.json`** holds the expected modern value of **every column for all 25 seed rows**. It is written by hand from `column_mappings.md` and reviewed in S2. Example: `B-10001.annualIncome = 92500.00`, `dateOfBirth = 1978-03-15`.
@@ -1449,7 +1449,7 @@ Each story is one `feature/rakhitha/<topic>` branch, gets one `docs/CHANGELOG.md
 - Acceptance:
   - with `mode=modern`, API regression passes in **`approved` mode**: exact except the ID1 and ID2 rules (R1, section 9B);
   - the original `LoanService` is unchanged (`LegacyCodeIntegrityTest`), and `LegacyBoundaryTest` passes, including the no-parsing check;
-  - `docs/test-reports/03-after-s3-modern/` is saved.
+  - the modern-mode report is generated under `target/api-comparison/` (section 7.4).
 
 **S3B: Migration loan service, parallel run and cutover (prep for Task 4, and B3).** Branch `feature/rakhitha/s3b-parallel-run`. Depends on S3.
 - *As an* operator, *I want* to run old and new side by side, choosing one of four routes, *so that* I can compare results and performance before cutting over, and roll back by configuration.
@@ -1458,7 +1458,7 @@ Each story is one `feature/rakhitha/<topic>` branch, gets one `docs/CHANGELOG.md
   - the `migration` mode and `app.loan-service.migration.route` in `LoanServiceSelectionConfig`;
   - the removable `migration.parallelrun` and `migration.admin` packages: `MigrationRoute`, `MigrationRouteHolder`, `MigrationAdminController`, the admin page, `AdminConnectorConfig` and `AdminPortFilter` (section 4.8, A1 to A4);
   - integrity checks I1 to I11 and DQ1 on the admin page, reusing `MigrationReconciliation` and `sql/reconciliation.sql`; the `MIGRATION_AUDIT` file log;
-  - a golden regression run for each stage below, with a saved report under `docs/test-reports/03b-stage<N>/`.
+  - a golden regression run for each stage below, with its report generated under `target/api-comparison/<label>-03b-stage<N>/`.
 
 Stages 1 to 4 run in **one running application** in `mode=migration`, with the route changed at runtime. Stage 5 is the final class switch, which needs a restart.
 
@@ -1481,7 +1481,7 @@ Stages 1 to 4 run in **one running application** in `mode=migration`, with the r
   - audit entries appear in `logs/migration-audit.log`.
 
 **S4: Validation tests completed (Task 4).** Branch `feature/rakhitha/s4-regression-report`.
-- Work: check that `allowed-differences.json` holds only ID1 and ID2, with their reasons; check the report covers every endpoint; write a before vs after comparison of `00-baseline` and `03-after-s3`.
+- Work: check that `allowed-differences.json` holds only ID1 and ID2, with their reasons; check the report covers every endpoint; commit the final summary `docs/test-reports/04-final/README.md` comparing `00-baseline` with every mode.
 - Acceptance: all 20 cases are `IDENTICAL` in `mode=legacy` on the final code (R2, the plumbing is transparent), and `IDENTICAL` or differ only by the approved ID1 rule in `migration` and `modern` modes; `allowed-differences.json` holds only ID1 and ID2; and the R1, R2 and R3 checks pass (zero discrepancy logs).
 
 **S4B: Performance dataset and benchmark (B3).** Branch `feature/rakhitha/s4b-performance`. Depends on S4: all accuracy work is complete, and the R1, R2 and R3 checks pass.

@@ -8,6 +8,14 @@ Newest entries first.
 
 ---
 
+## S4: final regression (`feature/rakhitha/s4-regression-report`)
+
+The 20 golden cases now pass in every mode on the final code: exact in `legacy` and the two legacy-returning
+migration routes, and only the 15 approved ID1 scale changes in the modern-returning routes and `mode=modern`.
+A new test proves every endpoint has golden cases. Per-story test-report folders are no longer committed: every
+build regenerates them, and only the S0 baseline, the golden files and one final summary stay in git.
+Details: `docs/stories/S4-final-regression.md`; summary: `docs/test-reports/04-final/README.md`.
+
 ## S3B: parallel run and runtime switch (`feature/rakhitha/s3b-parallel-run`)
 
 `mode=migration` now runs the legacy and modern services side by side. Each request follows the live route
@@ -23,7 +31,7 @@ with zero discrepancies. Everything new is under `com.workshop.loanservice.migra
 ## S3: typed modern service (`feature/rakhitha/s3-modern-service`)
 
 - Added `service.LoanService` on the typed modern repositories and `app.loan-service.mode=modern`; startup refuses an
-  empty `MODERN` schema. Details: [S3 story](stories/S3-modern-service.md); evidence: [03-after-s3](test-reports/03-after-s3/).
+  empty `MODERN` schema. Details: [S3 story](stories/S3-modern-service.md).
 - The migration now keeps legacy row order as `id` order, so list endpoints keep their order in `mode=modern`.
 - The regression harness gains `golden.strict=approved`, allowing only ID1 and ID2 from `golden/allowed-differences.json`.
 - `mode=legacy` is unchanged (20/20 identical); `mode=modern` matches 20/20 apart from 15 approved ID1 scale differences.
@@ -44,7 +52,7 @@ Added Flyway with `V1__create_modern_tables.sql` (the target DDL plus the approv
 and CHECK constraints), typed entities, enums and repositories for the `MODERN` schema, and a second
 persistence unit. The application now uses one H2 file database `./data/db/loandb`: the primary data
 source points at `MODERN`, the legacy data source at `LEGACY`, where the unchanged legacy scripts run
-once. Details: [S1 story](stories/S1-modern-persistence.md); evidence: [01-modern-persistence](test-reports/01-modern-persistence/).
+once. Details: [S1 story](stories/S1-modern-persistence.md).
 
 **Why**
 
@@ -65,7 +73,7 @@ The original `LoanService` and the `Legacy*` entities and repositories moved unc
 `legacy.*` (only `package` and `import` lines changed). The controllers now depend on the new
 `LoanOperations` interface, served by `LegacyLoanServiceAdapter`. The new setting
 `app.loan-service.mode=legacy` picks the implementation at startup; any other value stops startup.
-Details: [S0B story](stories/S0B-service-interface.md); evidence: [00b-service-interface](test-reports/00b-service-interface/).
+Details: [S0B story](stories/S0B-service-interface.md).
 
 **Why**
 

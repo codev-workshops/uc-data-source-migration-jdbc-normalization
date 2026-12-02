@@ -19,6 +19,15 @@ class AllowedDifferencesTest {
     }
 
     @Test
+    void everyApprovedDifferenceIsJustifiedAndDocumented() throws java.io.IOException {
+        String proposal = java.nio.file.Files.readString(java.nio.file.Path.of("docs/architecture/00_MIGRATION_PROPOSAL.md"));
+        assertThat(allowed.rules()).allSatisfy(rule -> {
+            assertThat(rule.reason()).as(rule.id() + " reason").isNotBlank();
+            assertThat(proposal).as(rule.id() + " in the proposal").contains("**" + rule.id());
+        });
+    }
+
+    @Test
     void id1AllowsOnlyTheScaleOfOriginalAmount() {
         ApiCase loan = new ApiCase("loan-X", "/api/loans/X");
         assertThat(allowed.approving(loan, scale("$.originalAmount"), null)).isPresent();

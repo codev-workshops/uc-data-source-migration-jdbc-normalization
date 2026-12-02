@@ -20,7 +20,7 @@
 | API | Identical responses (R1), except ID1 and ID2 |
 | Removability | Everything migration-only under `com.workshop.loanservice.migration` and matching `migration` resource and test folders |
 | Nothing deleted | Code, reports, logs, backups and data stay in this exercise |
-| Evidence | After every story: full golden replay, before/after report with payloads and diffs under `docs/test-reports/<story>/`; comparisons always legacy → transition → final |
+| Evidence | After every story: full golden replay, before/after report with payloads and diffs generated under `target/api-comparison/` (not committed; only the S0 baseline, golden files and the S4 final summary are committed); comparisons always legacy → transition → final |
 | Documentation | Every decision with reasoning, alternatives and limitations goes into `docs/DATA_SOURCE_MIGRATION_NOTES.md` |
 | Definition of done (every story) | Acceptance met; `./mvnw verify` green; regression report saved; `docs/CHANGELOG.md` entry; story doc in `docs/stories/`; user review before fast-forward |
 
@@ -88,11 +88,12 @@ flowchart TD
 ### S3B: Parallel run, runtime switch, admin page
 - **Branch:** `feature/rakhitha/s3b-parallel-run`. **Depends on:** S3.
 - **Work:** `migration.parallelrun` (`MigrationLoanService`, `MigrationRoute`, holder, comparator, metrics); `migration.admin` (loopback 8081 connector, Origin/token filter, controller, `IntegrityCheckRunner`, page); `migration.properties` via optional import.
-- **Stages (one running app, then restart):** `LEGACY_ONLY` → `BOTH_RETURN_LEGACY` → `BOTH_RETURN_MODERN` → `MODERN_ONLY` → `mode=modern`; report per stage under `docs/test-reports/03b-stage<N>/`.
+- **Stages (one running app, then restart):** `LEGACY_ONLY` → `BOTH_RETURN_LEGACY` → `BOTH_RETURN_MODERN` → `MODERN_ONLY` → `mode=modern`; report per stage generated under `target/api-comparison/`.
 - **Acceptance:** all stages pass; zero `MIGRATION_DISCREPANCY` (R3, `DiscrepancyGateIT`); side not returned never affects the response; switch back to `mode=legacy` gives exact baseline; `MigrationRouteRuntimeIT`, `AdminAccessIT`, `IntegrityCheckIT`, `DiscrepancyLoggingTest` pass.
 
 ### S4: Final regression (Task 4)
 - **Branch:** `feature/rakhitha/s4-regression-report`. **Depends on:** S3B.
+- **Work:** `EndpointCoverageTest` (every endpoint has golden cases, with a known and an unknown id); every approved difference has a reason and a proposal entry; final summary `docs/test-reports/04-final/README.md` (no payloads); remove the per-story report folders.
 - **Acceptance:** all 20 cases `IDENTICAL` in `mode=legacy`; `IDENTICAL` or ID1/ID2-only in `migration`/`modern`; `allowed-differences.json` holds only ID1 and ID2; R1–R3 pass.
 
 ### S4B: Performance benchmark (bonus B3)
