@@ -1,0 +1,12 @@
+table,legacy_key,reason
+CDW_PMT_HIST,PMT-2025110001,DQ-P1: principal+interest+escrow=1887.02 total=1487.02
+CDW_PMT_HIST,PMT-2025110003,DQ-P2: late_fee=47.50 not in total=1077.05
+CDW_PMT_HIST,PMT-2025110003,DQ-P3: received_date=2025-11-18 after payment_date=2025-11-01
+CDW_PMT_HIST,PMT-2025120001,DQ-P1: principal+interest+escrow=1887.02 total=1487.02
+CDW_PMT_HIST,PMT-2025120003,DQ-P3: received_date=2025-12-05 after payment_date=2025-12-01
+CDW_LN_ACCT,LN-2018-00089,DQ-L1: delinquency_days=15 on an ACTIVE loan
+CDW_LN_ACCT,LN-2019-00142,DQ-B1: BORR_SSN_LST4 equals the phone suffix
+CDW_LN_ACCT,LN-2020-00398,DQ-B1: BORR_SSN_LST4 equals the phone suffix
+CDW_LN_ACCT,LN-2018-00089,DQ-B1: BORR_SSN_LST4 equals the phone suffix
+CDW_LN_ACCT,LN-2021-00567,DQ-B1: BORR_SSN_LST4 equals the phone suffix
+CDW_LN_ACCT,LN-2017-00034,DQ-B1: BORR_SSN_LST4 equals the phone suffix

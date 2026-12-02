@@ -8,6 +8,14 @@ Newest entries first.
 
 ---
 
+## S2: `--migrate` migration utility
+
+- Added the separate `--migrate` utility under `com.workshop.loanservice.migration.utility`: verified backup and
+  restore, strict parsing and code mapping, payment ID derivation, KL9 stop checks, I1-I11, DQ1, change log, report
+  and a non-rotating audit log. Settings in `src/main/resources/migration/`, imported optionally.
+- Seed data migrates 5/5/5/10 with zero rejections; evidence in `docs/test-reports/02-migration/`.
+- `.gitignore`: `backups/`, `migration-reports/`, `logs/`.
+
 ## 2026-12-02 — S1: modern schema, entities, repositories and second data source (`feature/rakhitha/s1-modern-persistence`)
 
 **What changed**
