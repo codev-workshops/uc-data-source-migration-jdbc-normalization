@@ -10,6 +10,11 @@
 --   5. Proper indexing
 --   6. Timestamps instead of string dates
 --   7. Enum-like status fields with CHECK constraints
+--
+-- Approved changes (docs/architecture/00_MIGRATION_PROPOSAL.md, section 9C):
+--   DV1: payments.payment_id keeps the legacy PMT_SEQ_NBR.
+--   DV5: CHECK constraints on the 5 columns with a closed value list.
+-- Applied by Flyway as src/main/resources/db/migration/V1__create_modern_tables.sql.
 -- =============================================================================
 
 CREATE TABLE borrowers (
@@ -32,7 +37,9 @@ CREATE TABLE borrowers (
     annual_income   DECIMAL(12, 2),
     status          VARCHAR(10) DEFAULT 'ACTIVE',
     created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT ck_borrowers_status CHECK (status IN ('ACTIVE', 'INACTIVE'))                    -- DV5
 );
 
 CREATE TABLE loan_products (
@@ -46,7 +53,9 @@ CREATE TABLE loan_products (
     max_amount      DECIMAL(12, 2),
     is_active       BOOLEAN DEFAULT TRUE,
     effective_date  DATE,
-    expiration_date DATE
+    expiration_date DATE,
+
+    CONSTRAINT ck_loan_products_rate_type CHECK (rate_type IN ('FIXED', 'VARIABLE'))          -- DV5
 );
 
 CREATE TABLE loan_accounts (
@@ -77,12 +86,14 @@ CREATE TABLE loan_accounts (
     updated_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (borrower_id) REFERENCES borrowers(id),
-    FOREIGN KEY (product_id) REFERENCES loan_products(id)
+    FOREIGN KEY (product_id) REFERENCES loan_products(id),
+    CONSTRAINT ck_loan_accounts_status CHECK (status IN ('ACTIVE', 'CLOSED', 'DEFAULT', 'FORBEARANCE'))  -- DV5
 );
 
 CREATE TABLE payments (
     id                  BIGINT PRIMARY KEY AUTO_INCREMENT,
     loan_account_id     BIGINT NOT NULL,
+    payment_id          VARCHAR(20) UNIQUE NOT NULL,   -- DV1: legacy PMT_SEQ_NBR, returned as paymentId
     payment_date        DATE NOT NULL,
     total_amount        DECIMAL(10, 2) NOT NULL,
     principal_amount    DECIMAL(10, 2),
@@ -96,7 +107,9 @@ CREATE TABLE payments (
     created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    FOREIGN KEY (loan_account_id) REFERENCES loan_accounts(id)
+    FOREIGN KEY (loan_account_id) REFERENCES loan_accounts(id),
+    CONSTRAINT ck_payments_type CHECK (type IN ('REGULAR', 'EXTRA', 'PARTIAL', 'PREPAYMENT')),   -- DV5
+    CONSTRAINT ck_payments_status CHECK (status IN ('POSTED', 'REVERSED', 'NSF', 'PENDING'))     -- DV5
 );
 
 -- Indexes for common queries

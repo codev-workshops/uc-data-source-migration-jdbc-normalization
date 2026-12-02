@@ -9,8 +9,11 @@ import com.workshop.loanservice.support.Hashing;
 import com.workshop.loanservice.support.IsolatedDatabaseTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+
+import javax.sql.DataSource;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -49,8 +52,12 @@ class LegacyDataBaselineIT extends IsolatedDatabaseTest {
 
     private final ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 
-    @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    void legacyJdbc(@Qualifier("legacyDataSource") DataSource legacyDataSource) {
+        this.jdbc = new JdbcTemplate(legacyDataSource);
+    }
 
     @Test
     void legacyDataMatchesBaseline() throws Exception {
@@ -90,7 +97,7 @@ class LegacyDataBaselineIT extends IsolatedDatabaseTest {
 
     private void record(ObjectNode tables) throws Exception {
         Files.createDirectories(BASELINE_DIR);
-        jdbc.execute("SCRIPT SIMPLE NOPASSWORDS NOSETTINGS TO '" + SNAPSHOT.toAbsolutePath() + "' SCHEMA PUBLIC");
+        jdbc.execute("SCRIPT SIMPLE NOPASSWORDS NOSETTINGS TO '" + SNAPSHOT.toAbsolutePath() + "' SCHEMA LEGACY");
         ObjectNode manifest = mapper.createObjectNode();
         manifest.put("description", "S0 legacy data baseline: row counts, amount totals and row-content hashes");
         manifest.put("recordedAt", Instant.now().toString());

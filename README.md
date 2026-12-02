@@ -62,7 +62,8 @@ The app runs on `http://localhost:8080` with endpoints:
 - Java 17
 - Spring Boot 3.2
 - Spring Data JPA
-- H2 (in-memory, simulating legacy DW)
+- H2 file database `./data/db/loandb` with schemas `LEGACY` (simulated legacy DW) and `MODERN`; delete `./data/db/` to reset. Tests use in-memory databases
+- Flyway (manages the `MODERN` schema only)
 - Maven
 
 ## License

@@ -8,6 +8,27 @@ Newest entries first.
 
 ---
 
+## 2026-12-02 — S1: modern schema, entities, repositories and second data source (`feature/rakhitha/s1-modern-persistence`)
+
+**What changed**
+
+Added Flyway with `V1__create_modern_tables.sql` (the target DDL plus the approved `payments.payment_id`
+and CHECK constraints), typed entities, enums and repositories for the `MODERN` schema, and a second
+persistence unit. The application now uses one H2 file database `./data/db/loandb`: the primary data
+source points at `MODERN`, the legacy data source at `LEGACY`, where the unchanged legacy scripts run
+once. Details: [S1 story](stories/S1-modern-persistence.md); evidence: [01-modern-persistence](test-reports/01-modern-persistence/).
+
+**Why**
+
+Task 1, and the target that the migration (S2) writes to and the typed service (S3) reads from.
+
+**Impact**
+
+No API change: `mode=legacy` still serves the original code, and all 20 golden responses are
+identical. Data now survives restarts; delete `./data/db/` to reset. `MODERN` stays empty until S2.
+
+---
+
 ## 2026-12-02 — S0B: service interface and legacy move (`feature/rakhitha/s0b-service-interface`)
 
 **What changed**
