@@ -45,9 +45,9 @@ Reverting the fix for `email` and `PROP_TYP_CD` makes 5 cases fail with the exac
 
 - `./mvnw clean verify -Pperformance`: 76 unit and 356 integration tests (211 of them `NullableFieldContractIT`), then the benchmark, 0 failures. The default build (`./mvnw verify`) skips the benchmark.
 - P3 on the small tier: exit 0, 0 rejections, 0 data-quality findings, every check passed; the DTO sample had 0 discrepancies (only approved ID1 and, from cross-year payment dates, ID2).
-- Timings (median, ms; full table in the report):
+- Timings in milliseconds (ms), median of 30 runs (full table with p95 and max, and the analysis, in the report):
 
-| Operation | V1 legacy | V2 legacy + indexes | V3 modern |
+| Operation | V1 legacy (ms) | V2 legacy + indexes (ms) | V3 modern (ms) |
 |---|---|---|---|
 | `getPaymentsByLoan` | 2.95 | 0.37 | 0.99 |
 | `getLoanById` | 0.35 | 0.25 | 0.86 |
@@ -55,7 +55,7 @@ Reverting the fix for `email` and `PROP_TYP_CD` makes 5 cases fail with the exac
 | Payments in a 30-day date range (Q3) | 11.55 | 11.58 | 1.03 |
 
 - Reading: typed dates make date-range queries about 11x faster, and indexes help legacy on loan-number lookups more than
-  the modern JPA path, whose entity mapping and lazy loading cost about 0.5 ms per call. Payments table: 3.65 MB legacy,
+  the modern JPA path, whose entity mapping and lazy loading cost about 0.5 ms per call. Full explanation: "Analysis" in the report. Payments table: 3.65 MB legacy,
   3.10 MB modern. `--migrate` on 27,020 rows: about 35 s (backup, migration, I1–I11, DQ1 and reports).
 - Recommendations for S5: fetch joins or DTO projections for the modern single-record and list reads.
 

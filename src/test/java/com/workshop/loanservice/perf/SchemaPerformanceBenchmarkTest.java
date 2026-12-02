@@ -298,9 +298,9 @@ class SchemaPerformanceBenchmarkTest {
         md.append("- DTO sample (" + SAMPLE + " loans with payments, " + SAMPLE + " borrowers" + (tier == Tier.SMALL ? ", both lists" : "")
                 + "): 0 discrepancies; approved differences " + approved + ".\n");
         md.append("- Q3: legacy and modern queries return the same answer.\n\n");
-        md.append("## Timings (ms, median / p95 / max of " + MEASURED + " runs after " + WARMUP + " warm-ups)\n\n");
+        md.append("## Timings\n\nUnit: milliseconds (ms) per call, shown as median / p95 / max of " + MEASURED + " measured runs after " + WARMUP + " warm-ups. 0.00 means under 0.005 ms.\n\n");
         md.append("V1 legacy as is; V2 legacy plus equivalent indexes (`perf/legacy-indexes.sql`); V3 modern. Speed-up is the legacy median divided by the modern median: above 1x the modern side is faster.\n\n");
-        md.append("| Group | Operation | V1 legacy | V2 legacy + indexes | V3 modern | Modern speed-up vs V1 | vs V2 |\n|---|---|---|---|---|---|---|\n");
+        md.append("| Group | Operation | V1 legacy (ms) | V2 legacy + indexes (ms) | V3 modern (ms) | Modern speed-up vs V1 (x) | vs V2 (x) |\n|---|---|---|---|---|---|---|\n");
         StringBuilder json = new StringBuilder("{\"tier\":\"" + tier.name() + "\",\"timingsMs\":{");
         timings.forEach((key, v) -> {
             String[] parts = key.split(" \\| ", 2);
@@ -312,7 +312,7 @@ class SchemaPerformanceBenchmarkTest {
         });
         json.setLength(json.length() - 1);
         json.append("},\"migrationMs\":").append(migrateMs).append("}\n");
-        md.append("\n## Q4 storage and load\n\n| Table | Bytes (H2 `DISK_SPACE_USED`) |\n|---|---|\n");
+        md.append("\n## Q4 storage and load\n\n| Table | Size (bytes, H2 `DISK_SPACE_USED`) |\n|---|---|\n");
         sizes.forEach((t, b) -> md.append(String.format("| `%s` | %,d |%n", t, b)));
         long rows = (long) tier.borrowers() + tier.products() + tier.loans() + tier.payments();
         md.append(String.format("%nGenerate and insert legacy rows: %,d ms. `--migrate` (backup, migrate, checks, reports): %,d ms, %,.0f rows/s.%n",
