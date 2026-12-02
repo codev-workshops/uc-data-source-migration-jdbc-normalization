@@ -8,6 +8,33 @@ Newest entries first.
 
 ---
 
+## 2026-12-02 — Add the approved migration plan and architecture documents (`feature/rakhitha/architecture-docs`)
+
+**What changed**
+
+Added `docs/architecture/` with the approved migration plan. No code changed.
+
+1. `00_MIGRATION_PROPOSAL.md`: the full approved proposal, with every decision (ADRs, DV1–DV5, ID1–ID2, KL3–KL9, R1–R4), checks I1–I11 and DQ1, and the test strategy.
+2. `01_CURRENT_ARCHITECTURE.md`: today's system as verified.
+3. `02_TRANSITION_ARCHITECTURE.md`: legacy and modern side by side during the migration.
+4. `03_FINAL_ARCHITECTURE.md`: the fully cleaned-up target (not reached in this exercise).
+5. `04_STAKEHOLDER_BRIEF.md`: plain-language summary with disclaimers and caveats.
+6. `05_IMPLEMENTATION_PLAN.md`: development stories S0–S6.
+7. `06_PRODUCTION_CUTOVER_PLAN.md`: every production check, stop point and go/no-go decision.
+
+**Why**
+
+So that the plan, its reasoning and its caveats are reviewed and agreed before any code changes,
+and so that every later story can link back to the decision it implements. KL9 records the 4 legacy
+columns the mapping drops, which cannot be recreated once legacy is retired; each must be confirmed
+by the data owner before a production migration.
+
+**Impact**
+
+Documentation only. The application, build and API are unchanged.
+
+---
+
 ## 2026-12-02 — Fix the broken build and README (`feature/rakhitha/fix-build`)
 
 **What changed**
