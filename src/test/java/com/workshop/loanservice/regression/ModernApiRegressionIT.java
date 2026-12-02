@@ -23,12 +23,12 @@ class ModernApiRegressionIT extends ApiRegressionIT {
     }
 
     @Override
-    String strictness() {
+    protected String strictness() {
         return "approved";
     }
 
     @Override
-    String label() {
+    protected String label() {
         return LABEL + "-modern";
     }
 }

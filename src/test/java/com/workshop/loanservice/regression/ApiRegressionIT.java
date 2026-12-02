@@ -34,14 +34,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class ApiRegressionIT extends IsolatedDatabaseTest {
+public class ApiRegressionIT extends IsolatedDatabaseTest {
 
     static final Map<String, String> REQUEST_HEADERS = Map.of("Accept", "application/json");
     /** Headers that change on every response or describe the connection, not the API. */
     static final Set<String> VOLATILE_HEADERS = Set.of("date", "keep-alive", "connection");
 
     private static final String MODE = System.getProperty("golden.mode", "compare");
-    static final String LABEL = System.getProperty("comparison.label", "local");
+    protected static final String LABEL = System.getProperty("comparison.label", "local");
     private static final boolean OVERWRITE = Boolean.getBoolean("golden.overwrite");
 
     private static final GoldenStore GOLDEN = new GoldenStore(GoldenStore.DEFAULT_DIR);
@@ -52,14 +52,14 @@ class ApiRegressionIT extends IsolatedDatabaseTest {
     private static final HttpClient CLIENT = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
 
     @LocalServerPort
-    int port;
+    protected int port;
 
     /** {@code exact} for {@code mode=legacy} (always); {@code approved} allows only ID1 and ID2. */
-    String strictness() {
+    protected String strictness() {
         return "exact";
     }
 
-    String label() {
+    protected String label() {
         return LABEL;
     }
 

@@ -8,6 +8,18 @@ Newest entries first.
 
 ---
 
+## S3B: parallel run and runtime switch (`feature/rakhitha/s3b-parallel-run`)
+
+`mode=migration` now runs the legacy and modern services side by side. Each request follows the live route
+(`LEGACY_ONLY`, `BOTH_RETURN_LEGACY`, `BOTH_RETURN_MODERN`, `MODERN_ONLY`), returns that side's response unchanged,
+compares both and logs any unapproved difference as a `MIGRATION_DISCREPANCY` ERROR. A local-only admin page on
+127.0.0.1:8081 switches the route without a restart, shows per-route metrics and runs the migration's integrity
+checks; every POST needs the page's Origin and a startup token and is audited. All 4 stages pass the 20 golden cases
+with zero discrepancies. Everything new is under `com.workshop.loanservice.migration`. Details:
+`docs/stories/S3B-parallel-run.md`.
+
+---
+
 ## S3: typed modern service (`feature/rakhitha/s3-modern-service`)
 
 - Added `service.LoanService` on the typed modern repositories and `app.loan-service.mode=modern`; startup refuses an

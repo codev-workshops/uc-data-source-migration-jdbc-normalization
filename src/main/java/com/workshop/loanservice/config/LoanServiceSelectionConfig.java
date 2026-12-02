@@ -8,6 +8,8 @@ import com.workshop.loanservice.repository.PaymentRepository;
 import com.workshop.loanservice.service.LoanOperations;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,10 +28,18 @@ public class LoanServiceSelectionConfig {
     @Primary
     public LoanOperations loanOperations(LoanServiceProperties properties, LoanService legacyLoanService,
                                          BorrowerRepository borrowers, LoanAccountRepository loanAccounts,
-                                         PaymentRepository payments) {
+                                         PaymentRepository payments,
+                                         @Qualifier("migrationLoanOperations") ObjectProvider<LoanOperations> migration) {
         log.info("Loan service mode: {}", properties.mode());
         return switch (properties.mode()) {
             case LEGACY -> new LegacyLoanServiceAdapter(legacyLoanService);
+            case MIGRATION -> {
+                LoanOperations parallelRun = migration.getIfAvailable();
+                if (parallelRun == null) {
+                    throw new IllegalStateException("app.loan-service.mode=migration requires the migration package");
+                }
+                yield parallelRun;
+            }
             case MODERN -> {
                 if (properties.failOnEmptyModern() && borrowers.count() == 0) {
                     throw new IllegalStateException("app.loan-service.mode=modern but the MODERN schema has no data."

@@ -1,9 +1,11 @@
 package com.workshop.loanservice.config;
 
 /**
- * Values of {@code app.loan-service.mode}. {@code MIGRATION} arrives in S3B; any other value fails startup.
+ * Values of {@code app.loan-service.mode}; any other value fails startup. {@code MIGRATION} is served by the
+ * removable {@code migration.parallelrun} package.
  */
 public enum LoanServiceMode {
     LEGACY,
+    MIGRATION,
     MODERN
 }

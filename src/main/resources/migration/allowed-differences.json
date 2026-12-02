@@ -1,0 +1,20 @@
+{
+  "_comment": "The only approved exceptions to R1 (proposal section 9B). Any new entry needs the owner's explicit approval.",
+  "rules": [
+    {
+      "id": "ID1",
+      "category": "NUMERIC_SCALE_ONLY",
+      "cases": "^(loans-list|loan-.*|borrower-.*)$",
+      "path": "^\\$(\\[\\d+\\])?(\\.loans\\[\\d+\\])?\\.originalAmount$",
+      "reason": "Amounts have the decimal places of their DECIMAL(12,2) column; same value (ADR-07)"
+    },
+    {
+      "id": "ID2",
+      "category": "ORDER_CHANGED",
+      "cases": "^payments-.*$",
+      "path": "^\\$$",
+      "requireSortedByPaymentDateDesc": true,
+      "reason": "Payments sorted by the real date, newest first, payment ID as tie-breaker (ADR-07)"
+    }
+  ]
+}

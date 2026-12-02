@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Loan service migration admin</title>
+<style>body{font-family:sans-serif;margin:2em;max-width:70em}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.3em .6em;text-align:left}
+.fail{color:#b00}.pass{color:#070}button{margin:.2em}pre{background:#f6f6f6;padding:.5em;overflow:auto}</style></head>
+<body>
+<h1>Loan service migration admin</h1>
+<p>Token (printed once in the server log): <input id="token" size="40" autocomplete="off"></p>
+<h2>Route</h2>
+<p>Current route: <strong id="route">?</strong></p>
+<div id="routes"></div>
+<h2>Metrics</h2>
+<p>Mismatches: <strong id="mismatches">?</strong>, errors: <strong id="errors">?</strong>
+<button onclick="post('/admin/loan-service/metrics/reset')">Reset metrics</button></p>
+<pre id="metrics"></pre>
+<h2>Integrity checks</h2>
+<button onclick="post('/admin/integrity/run')">Run checks</button>
+<table id="checks"></table>
+<h2>Last 50 audit entries</h2>
+<pre id="audit"></pre>
+<p id="message" class="fail"></p>
+<script>
+async function get(path){const r=await fetch(path);return r.status===204?null:r.json();}
+async function post(path,fields){
+  const body=new URLSearchParams(Object.assign({token:document.getElementById('token').value},fields||{}));
+  const r=await fetch(path,{method:'POST',body});
+  document.getElementById('message').textContent=r.ok?'':path+': HTTP '+r.status;
+  refresh();
+}
+function cell(row,text,cls){const td=row.insertCell();td.textContent=text;if(cls)td.className=cls;}
+async function refresh(){
+  const route=await get('/admin/loan-service/route');
+  document.getElementById('route').textContent=route.route;
+  const routes=document.getElementById('routes');routes.replaceChildren();
+  route.routes.forEach(r=>{const b=document.createElement('button');b.textContent=r;b.onclick=()=>post('/admin/loan-service/route',{route:r});routes.appendChild(b);});
+  const m=await get('/admin/loan-service/metrics');
+  document.getElementById('mismatches').textContent=m.mismatches;
+  document.getElementById('errors').textContent=m.errors;
+  document.getElementById('metrics').textContent=JSON.stringify(m.byRoute,null,2);
+  const i=await get('/admin/integrity');const t=document.getElementById('checks');t.replaceChildren();
+  if(i){const h=t.insertRow();['Check','Description','Result','Failures','Examples'].forEach(x=>cell(h,x));
+    i.checks.forEach(c=>{const row=t.insertRow();cell(row,c.id);cell(row,c.description);cell(row,c.passed?'PASS':'FAIL',c.passed?'pass':'fail');cell(row,c.failures);cell(row,c.examples.join(', '));});
+    const f=t.insertRow();cell(f,'Run at '+i.ranAt+' in '+i.durationMs+' ms');}
+  document.getElementById('audit').textContent=(await get('/admin/audit')).join('\n');
+}
+refresh();
+</script>
+</body>
+</html>
