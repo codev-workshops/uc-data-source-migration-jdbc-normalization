@@ -37,10 +37,14 @@ public class LoanServiceApplication {
         return new SpringApplicationBuilder(LoanServiceApplication.class).web(WebApplicationType.NONE);
     }
 
-    /** The migration process is what fills an empty MODERN schema, so the empty-modern startup guard is off there. */
+    /**
+     * The migration process fills an empty MODERN schema and restores a damaged one, so the empty-modern guard and the
+     * Hibernate schema validation are off there; {@code --migrate} checks the schema version itself.
+     */
     public static String[] withMigrationEnabled(String[] args) {
         return Stream.concat(Arrays.stream(args),
-                Stream.of("--app.migration.enabled=true", "--app.loan-service.fail-on-empty-modern=false"))
+                Stream.of("--app.migration.enabled=true", "--app.loan-service.fail-on-empty-modern=false",
+                        "--app.datasource.modern.ddl-auto=none"))
                 .toArray(String[]::new);
     }
 }
