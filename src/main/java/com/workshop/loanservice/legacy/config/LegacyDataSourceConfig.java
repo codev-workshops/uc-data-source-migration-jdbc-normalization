@@ -21,6 +21,7 @@ import java.util.Map;
  * The legacy persistence unit: the unchanged CDW tables in the {@code LEGACY} schema, read only
  * (proposal section 4.3). Replaces Boot's single auto-configured data source; logic is untouched (R2).
  */
+@Deprecated
 @Configuration
 @EnableJpaRepositories(basePackages = "com.workshop.loanservice.legacy.repository",
         entityManagerFactoryRef = "legacyEntityManagerFactory", transactionManagerRef = "legacyTransactionManager")

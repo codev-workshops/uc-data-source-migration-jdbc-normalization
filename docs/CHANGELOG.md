@@ -8,13 +8,13 @@ Newest entries first.
 
 ---
 
-## S4B: performance benchmark and the C10 API-text fix (`feature/rakhitha/s4b-performance`)
+## S4B: performance benchmark and the C15 API-text fix (`feature/rakhitha/s4b-performance`)
 
 A benchmark (`./mvnw verify -Pperformance`) generates legacy-format data, migrates it with the real `--migrate`,
 verifies it and only then times legacy, legacy with extra indexes and modern. Its first run found an API break the seed
 data could not show: blank and padded text was trimmed or turned into `NULL`, so `email`, `employmentStatus` and other
 fields changed from `""` to `null` (and a blank `propertyType` to `"Unknown"`). Text the API returns is now stored exactly
-as legacy holds it (rule C10, logged as `KEPT_AS_STORED`), and a new contract test sets every nullable legacy column
+as legacy holds it (rule C15, logged as `KEPT_AS_STORED`), and a new contract test sets every nullable legacy column
 to `NULL`, `''`, whitespace and padded text and compares the legacy and modern output of every endpoint.
 Details: `docs/stories/S4B-performance.md`; report: `docs/test-reports/04b-performance/README.md`.
 

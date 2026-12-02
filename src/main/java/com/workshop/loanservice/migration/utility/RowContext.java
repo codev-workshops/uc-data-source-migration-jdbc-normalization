@@ -81,7 +81,7 @@ public class RowContext {
     }
 
     /**
-     * C10: text the API returns is stored exactly as legacy holds it (no trim, no blank to {@code NULL}), so the
+     * C15: text the API returns is stored exactly as legacy holds it (no trim, no blank to {@code NULL}), so the
      * API keeps returning the same value. A blank or padded value is logged as {@code KEPT_AS_STORED}.
      */
     public String verbatim(String column, int maxLength, boolean required) {
@@ -100,7 +100,7 @@ public class RowContext {
         return raw;
     }
 
-    /** C10 for an optional code the API returns: a blank value is kept as stored, any other value is mapped. */
+    /** C15 for an optional code the API returns: a blank value is kept as stored, any other value is mapped. */
     public String apiCode(String column, int maxLength, Function<String, String> mapping) {
         String raw = raw(column);
         if (raw != null && raw.isBlank()) {

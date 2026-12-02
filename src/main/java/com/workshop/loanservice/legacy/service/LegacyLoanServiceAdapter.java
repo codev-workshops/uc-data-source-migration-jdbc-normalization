@@ -11,6 +11,7 @@ import java.util.List;
  * Exposes the original, unchanged {@link LoanService} as {@link LoanOperations}. Pass-through only:
  * no logic, no exception handling.
  */
+@Deprecated
 public class LegacyLoanServiceAdapter implements LoanOperations {
 
     private final LoanService delegate;

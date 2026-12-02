@@ -100,7 +100,7 @@ flowchart TD
 - **Branch:** `feature/rakhitha/s4b-performance`. **Depends on:** S4.
 - **Work:** `PerfDataGenerator` writes legacy-format rows; the same utility migrates them; `-Pperformance` only; tiers small (24,000 payments, default) and medium (120,000); 30 measured runs.
 - **Acceptance:** zero rejections and I1–I11/DQ1 pass on generated data before measuring; report with environment details in `docs/test-reports/`.
-- **Done (S4B):** `perf.PerfDataGenerator`, `perf.SchemaPerformanceBenchmarkTest` (V1/V2/V3, Q1–Q4), `perf/legacy-indexes.sql`; `PerfDataGeneratorTest` and `PerfDataMigrationIT` in the default build. The benchmark found the C10 API break (blank and padded text); fixed with `NullableFieldContractIT`. Report: `docs/test-reports/04b-performance/README.md`.
+- **Done (S4B):** `perf.PerfDataGenerator`, `perf.SchemaPerformanceBenchmarkTest` (V1/V2/V3, Q1–Q4), `perf/legacy-indexes.sql`; `PerfDataGeneratorTest` and `PerfDataMigrationIT` in the default build. The benchmark found the C15 API break (blank and padded text); fixed with `NullableFieldContractIT`. Report: `docs/test-reports/04b-performance/README.md`.
 
 ### S5: Documentation and cleanup (Task 5)
 - **Branch:** `feature/rakhitha/s5-docs-cleanup`. **Depends on:** S4B.

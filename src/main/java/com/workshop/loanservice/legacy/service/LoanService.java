@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
  * When switching data sources, this layer needs to be updated
  * (or replaced) to read from the modern schema.
  */
+@Deprecated
 @Service
 public class LoanService {
 

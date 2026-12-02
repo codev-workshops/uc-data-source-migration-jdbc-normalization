@@ -12,6 +12,7 @@ import java.util.List;
  * Runs the unchanged {@code schema-legacy.sql} and {@code data-legacy.sql} once, while the legacy
  * schema has no tables, so the file database is seeded on first start and never written again.
  */
+@Deprecated
 public class LegacySeedInitializer extends DataSourceScriptDatabaseInitializer {
 
     private final JdbcTemplate jdbc;

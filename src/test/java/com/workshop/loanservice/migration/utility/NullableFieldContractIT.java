@@ -29,7 +29,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * C10 contract test: every nullable legacy column (all but the primary keys, read from {@code schema-legacy.sql}) is
+ * C15 contract test: every nullable legacy column (all but the primary keys, read from {@code schema-legacy.sql}) is
  * set in turn to NULL, '' and whitespace on every row (and API text also to padded text, within the column length), migrated with the real
  * utility, then every endpoint is called on the legacy and the modern service and the outputs compared. Only ID1
  * and ID2 may differ. A column the modern schema requires must instead give exactly its MISSING_REQUIRED rejections,
@@ -54,7 +54,7 @@ class NullableFieldContractIT extends MigrationTestSupport {
             "CDW_LN_ACCT.BORR_FST_NM", "D4-COPIED-NAMES",
             "CDW_LN_ACCT.BORR_LST_NM", "D4-COPIED-NAMES");
 
-    /** Text the API returns, stored verbatim (C10); these also get a padded variant. */
+    /** Text the API returns, stored verbatim (C15); these also get a padded variant. */
     static final Set<String> API_TEXT = Set.of(
             "CDW_BORR_MSTR.BORR_FST_NM", "CDW_BORR_MSTR.BORR_LST_NM", "CDW_BORR_MSTR.BORR_MID_INIT",
             "CDW_BORR_MSTR.BORR_CTY_NM", "CDW_BORR_MSTR.BORR_ST_CD", "CDW_BORR_MSTR.BORR_PH_NBR",

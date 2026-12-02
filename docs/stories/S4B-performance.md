@@ -14,12 +14,12 @@ data is correct, *so that* the performance claims of the migration rest on verif
 | `pom.xml` | Surefire excludes the `performance` tag; profile `performance` adds a failsafe execution in `verify`, after the default one, so the benchmark only runs once every other test has passed |
 | `application-perf.properties` (test) | `app.perf.scale=small` (`-Dapp.perf.scale=medium` on demand), SQL logging off; file database `target/perf/db/loandb_perf-*` |
 | `PerfDataGeneratorTest`, `PerfDataMigrationIT` | Default build: same seed gives the same rows, the documented sizes, most loans cross a year; generated data migrates with zero rejections and no findings (R4 test-data rule) |
-| **C10 fix** (`RowContext.verbatim`, `apiCode`, mapping, D4) | See below |
+| **C15 fix** (`RowContext.verbatim`, `apiCode`, mapping, D4) | See below |
 | `NullableFieldContractIT` | New contract test, see below |
 | `MigrationEdgeCaseIT` | Trim/blank test now uses one column of each kind: trimmed, blank-to-`NULL`, kept as stored |
-| Proposal (C10, change-log types, R4), transition architecture, plan | Documented |
+| Proposal (C15, change-log types, R4), transition architecture, plan | Documented |
 
-## Finding: blank and padded text changed the API (C10)
+## Finding: blank and padded text changed the API (C15)
 
 The first benchmark run stopped in P3, before any timing, with one discrepancy: a borrower whose legacy
 `BORR_EMP_STAT` is `''` returned `"employmentStatus": ""` in legacy and `null` in modern. The strict mapping (C1) trimmed
