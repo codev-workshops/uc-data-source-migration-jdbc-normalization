@@ -1,0 +1,62 @@
+{
+  "runId" : "20261202-163632-316",
+  "createdAt" : "2026-12-02T16:36:32.326074338Z",
+  "sourceCommit" : "unknown",
+  "h2Version" : "2.2.224",
+  "directory" : "/tmp/s2run/backups/20261202-163632-316",
+  "files" : {
+    "legacy.sql" : {
+      "sha256" : "b4c85c6533d8c82eb25ad30163c255cda3690c6bbd8a26a0401e7173f1af42ef",
+      "bytes" : 9152
+    },
+    "modern.sql" : {
+      "sha256" : "1aadc33a3499cbf920b0e3c49d38842eece914fd01ad5e9c247beaf2fffa7fe9",
+      "bytes" : 7440
+    }
+  },
+  "legacy" : {
+    "CDW_BORR_MSTR" : {
+      "rowCount" : 5,
+      "amountTotals" : {
+        "BORR_ANN_INCM" : "505500"
+      },
+      "rowsSha256" : "4e256f2c0a08a946a9f442f3b058da0477de50c7ae4b78627dd49b6a7f0e9855"
+    },
+    "CDW_LN_PROD" : {
+      "rowCount" : 5,
+      "amountTotals" : {
+        "PROD_MIN_AMT" : "200000",
+        "PROD_MAX_AMT" : "4922030"
+      },
+      "rowsSha256" : "9227d9549250613d8a4f80dcc3a437fbdbb690c354315c5cf9d624d1f60cfcfb"
+    },
+    "CDW_LN_ACCT" : {
+      "rowCount" : 5,
+      "amountTotals" : {
+        "LN_ORIG_AMT" : "1590000",
+        "LN_CURR_BAL" : "1403234.79",
+        "LN_PMT_AMT" : "8768.21",
+        "LN_ESCROW_BAL" : "18876.37",
+        "PROP_APRS_VAL" : "2147000"
+      },
+      "rowsSha256" : "fa950a3ada42206454b42e7d9b3a1742d6cc2cfa51237351f4022d7ce34d9fe7"
+    },
+    "CDW_PMT_HIST" : {
+      "rowCount" : 10,
+      "amountTotals" : {
+        "PMT_AMT" : "17536.42",
+        "PMT_PRIN_AMT" : "7508.52",
+        "PMT_INT_AMT" : "9584.56",
+        "PMT_ESCROW_AMT" : "1243.34",
+        "PMT_LATE_FEE" : "47.50"
+      },
+      "rowsSha256" : "9e73b15177cd1bf4fa5e320cbd2949624f8703ef9c38f454147c75147244633b"
+    }
+  },
+  "modernCounts" : {
+    "borrowers" : 0,
+    "loan_products" : 0,
+    "loan_accounts" : 0,
+    "payments" : 0
+  }
+}

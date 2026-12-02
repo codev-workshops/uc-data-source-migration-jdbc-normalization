@@ -1,12 +1,29 @@
 package com.workshop.loanservice;
 
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+
+import java.util.Arrays;
+import java.util.stream.Stream;
 
 @SpringBootApplication
 public class LoanServiceApplication {
 
     public static void main(String[] args) {
+        if (Arrays.asList(args).contains("--migrate")) {
+            System.exit(SpringApplication.exit(migrationApplication().run(withMigrationEnabled(args))));
+        }
         SpringApplication.run(LoanServiceApplication.class, args);
+    }
+
+    /** The separate {@code --migrate} utility process: same jar, no web server. */
+    public static SpringApplicationBuilder migrationApplication() {
+        return new SpringApplicationBuilder(LoanServiceApplication.class).web(WebApplicationType.NONE);
+    }
+
+    public static String[] withMigrationEnabled(String[] args) {
+        return Stream.concat(Arrays.stream(args), Stream.of("--app.migration.enabled=true")).toArray(String[]::new);
     }
 }

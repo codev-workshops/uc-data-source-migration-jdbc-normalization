@@ -7,3 +7,6 @@ target/
 .DS_Store
 .mvn/wrapper/maven-wrapper.jar
 data/db/
+backups/
+migration-reports/
+logs/
