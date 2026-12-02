@@ -8,6 +8,16 @@ Newest entries first.
 
 ---
 
+## S5: migration notes, modern default and removal check (`feature/rakhitha/s5-docs-cleanup`)
+
+`docs/DATA_SOURCE_MIGRATION_NOTES.md` records every decision with its reasoning, the limitations, the production
+blockers (KL8, KL9), the dropped columns and the data-quality baseline. The application now serves the modern schema by
+default (`app.loan-service.mode=modern`; rollback is `mode=legacy`), and the legacy classes are flagged `@Deprecated`.
+A removal check on a scratch branch, not merged, deleted the migration folders: the suite still passed in legacy and
+modern mode after two fixes, both in this change. Migration-only tests now live in the migration folders, and
+`--migrate` fails instead of silently succeeding when the migration code is missing.
+Details: `docs/stories/S5-docs-cleanup.md`; report: `docs/test-reports/05-final/README.md`.
+
 ## S4B: performance benchmark and the C15 API-text fix (`feature/rakhitha/s4b-performance`)
 
 A benchmark (`./mvnw verify -Pperformance`) generates legacy-format data, migrates it with the real `--migrate`,

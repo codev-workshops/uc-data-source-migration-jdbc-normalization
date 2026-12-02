@@ -106,6 +106,7 @@ flowchart TD
 - **Branch:** `feature/rakhitha/s5-docs-cleanup`. **Depends on:** S4B.
 - **Work:** `docs/DATA_SOURCE_MIGRATION_NOTES.md` (all ADRs with reasoning, TD1, AS1, DV1–DV5, ID1–ID2, KL3–KL9, R1–R4, DQ1, rejection policy, data-quality baseline, production blockers, seed evidence, retention, performance recommendations); `application.properties` pointing to modern (`mode=modern`); legacy classes `@Deprecated`; removal check on a scratch branch (not merged).
 - **Acceptance:** `MigrationNotesCompletenessTest`; full suite and regression; golden replay `exact` in `mode=legacy`; removal check result in `docs/test-reports/05-final/`.
+- **Done (S5):** the notes, `mode=modern`, `@Deprecated` on the 12 `legacy.*` classes, `MigrationNotesCompletenessTest`, `Task5ConfigurationTest`. The removal check found migration-only tests outside the migration folders and a silent `--migrate` exit 0; both fixed (tests moved, `golden/modern-seed-data.sql` checked by `ModernSeedFixtureIT`, `--migrate` exits 1 without the package). Details: `docs/stories/S5-docs-cleanup.md`.
 
 ### S6: Production removal and retention (documented only)
 - **Branch:** `feature/rakhitha/s6-production-removal-doc`. **Depends on:** S5.

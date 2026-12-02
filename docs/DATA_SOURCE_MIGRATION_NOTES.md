@@ -525,7 +525,7 @@ rejections and add no finding. Only tests that plant invalid rows may have rejec
 | Reconciliation | `MigrationReconciliation` and `reconciliation.sql` (I1–I11, DQ1) |
 | Golden master / approval testing | `regression.*`, golden files recorded once in S0, `allowed-differences.json` (ID1, ID2 only) |
 | Parallel run (dark launch) | `mode=migration`, 4 routes, `ParallelRunComparator`, `MIGRATION_DISCREPANCY` logs (R3) |
-| Removable module | Everything migration-only under `migration` packages and resource folders; `MigrationBoundaryTest` |
+| Removable module | Everything migration-only, code, tests and resources, under the four `migration` folders; `MigrationBoundaryTest` |
 
 ## 14. How to run
 
@@ -577,6 +577,28 @@ borrower and product are loaded as entities.
 - time a production-volume rehearsal (`-Dapp.perf.scale=medium` or a copy of production) before planning the cut-over window.
 
 ## 17. Production removal and retention
+
+Production removal is cut-over plan phase 6 (`docs/architecture/06_PRODUCTION_CUTOVER_PLAN.md`), only after R1 to R4
+pass and KL8 and KL9 are closed. It is not done in this exercise.
+
+**Removing the migration code is a folder delete.** Everything that exists only for the migration is in four folders:
+`src/main/java/com/workshop/loanservice/migration`, `src/main/resources/migration`,
+`src/test/java/com/workshop/loanservice/migration` and `src/test/resources/migration`. `MigrationBoundaryTest` fails the
+build if main code, tests or test resources outside them use the package or its settings. The S5 removal check
+(`docs/test-reports/05-final/README.md`) deleted exactly these folders on a scratch branch: the suite passed in legacy
+and modern mode, `mode=migration` refused to start, and `--migrate` exited 1.
+
+**Left behind by the folder delete, to remove in the same change:**
+- the `MIGRATION` value of `LoanServiceMode` and its branch in `LoanServiceSelectionConfig`;
+- the `--migrate` branch, `runMigration` and `withMigrationEnabled` in `LoanServiceApplication`;
+- the `spring.config.import=optional:classpath:migration/migration.properties` line in `application.properties`;
+- `golden/modern-seed-data.sql` stays as the modern regression fixture.
+
+**Removed later, after the rollback window closes:** the `legacy` package (`@Deprecated`), `LegacyDataSourceConfig`,
+the `LEGACY` schema and the legacy seed scripts, `mode=legacy`, and the legacy-only tests. `LEGACY` is archived and
+verified first, and never dropped while KL9 is open.
+
+**Kept:** the reports, change logs and backups of the production run, for the audit retention period.
 
 **Suggested before the production migration (retention purge):** purge legacy data whose retention period has
 expired, in the legacy system under its own approved retention process with a backup first (never by the migration
