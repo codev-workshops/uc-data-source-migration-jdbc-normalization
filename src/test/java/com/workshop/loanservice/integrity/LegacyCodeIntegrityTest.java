@@ -78,7 +78,7 @@ class LegacyCodeIntegrityTest {
     private static void record() throws IOException {
         StringBuilder manifest = new StringBuilder()
                 .append("# SHA-256 of the normalized legacy files on origin/main (package, import and @Deprecated lines removed).\n")
-                .append("# Recorded once in S0 from commit ").append(GitInfo.headCommit()).append("'s origin/main. Never edit.\n");
+                .append("# Recorded once in S0 from origin/main at ").append(GitInfo.revParse("origin/main")).append(". Never edit.\n");
         for (String path : FROZEN_FILES) {
             manifest.append(Hashing.sha256(normalize(GitInfo.showFile("origin/main", path)))).append("  ").append(path).append('\n');
         }

@@ -1,0 +1,18 @@
+{
+  "case" : "payments-LN-2017-00034",
+  "method" : "GET",
+  "path" : "/api/loans/LN-2017-00034/payments",
+  "requestHeaders" : {
+    "Accept" : "application/json"
+  },
+  "status" : 200,
+  "headers" : {
+    "content-type" : "application/json",
+    "transfer-encoding" : "chunked"
+  },
+  "provenance" : {
+    "productionCodeUnchanged" : "true",
+    "recordedAt" : "2026-12-02T15:22:10.533564195Z",
+    "sourceCommit" : "1c2e00dbc77385542b1ce50f74afa8125bab67bc"
+  }
+}

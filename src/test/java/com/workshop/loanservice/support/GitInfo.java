@@ -9,7 +9,11 @@ public final class GitInfo {
     }
 
     public static String headCommit() {
-        return run("git", "rev-parse", "HEAD").trim();
+        return revParse("HEAD");
+    }
+
+    public static String revParse(String ref) {
+        return run("git", "rev-parse", ref).trim();
     }
 
     public static boolean isClean(String path) {

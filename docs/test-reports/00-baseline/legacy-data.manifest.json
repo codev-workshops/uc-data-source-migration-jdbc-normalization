@@ -1,0 +1,47 @@
+{
+  "description" : "S0 legacy data baseline: row counts, amount totals and row-content hashes",
+  "recordedAt" : "2026-12-02T15:22:09.278507753Z",
+  "sourceCommit" : "1c2e00dbc77385542b1ce50f74afa8125bab67bc",
+  "h2Version" : "2.2.224",
+  "snapshotFile" : "legacy-data.sql",
+  "snapshotSha256" : "a5c408f26987fef69013f5e2eb2ba8b71d89b080f58d8bfb3cc4b1782cbfb2e8",
+  "tables" : {
+    "CDW_BORR_MSTR" : {
+      "rowCount" : 5,
+      "amountTotals" : {
+        "BORR_ANN_INCM" : "505500"
+      },
+      "rowsSha256" : "c07db23c645b7f414366fc78a340a82cdbbeea47fb42f0a1b25a6b759ae32cfe"
+    },
+    "CDW_LN_PROD" : {
+      "rowCount" : 5,
+      "amountTotals" : {
+        "PROD_MIN_AMT" : "200000",
+        "PROD_MAX_AMT" : "4922030"
+      },
+      "rowsSha256" : "c6e18a0d7a800099b78760a04c8eff01b0294deef53bf7a69d4737941e4d7ad7"
+    },
+    "CDW_LN_ACCT" : {
+      "rowCount" : 5,
+      "amountTotals" : {
+        "LN_ORIG_AMT" : "1590000",
+        "LN_CURR_BAL" : "1403234.79",
+        "LN_PMT_AMT" : "8768.21",
+        "LN_ESCROW_BAL" : "18876.37",
+        "PROP_APRS_VAL" : "2147000"
+      },
+      "rowsSha256" : "1033bfdbf7a79ff337da4c97a6e46e82cc07c0337b21483966fbe893493efb10"
+    },
+    "CDW_PMT_HIST" : {
+      "rowCount" : 10,
+      "amountTotals" : {
+        "PMT_AMT" : "17536.42",
+        "PMT_PRIN_AMT" : "7508.52",
+        "PMT_INT_AMT" : "9584.56",
+        "PMT_ESCROW_AMT" : "1243.34",
+        "PMT_LATE_FEE" : "47.50"
+      },
+      "rowsSha256" : "d7e76ebb2133cc07d4f0e9d1aed4557b64e016cfa58eec25dd7b2d3dafa11757"
+    }
+  }
+}

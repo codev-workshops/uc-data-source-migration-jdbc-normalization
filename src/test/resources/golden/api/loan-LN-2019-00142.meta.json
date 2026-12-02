@@ -1,0 +1,18 @@
+{
+  "case" : "loan-LN-2019-00142",
+  "method" : "GET",
+  "path" : "/api/loans/LN-2019-00142",
+  "requestHeaders" : {
+    "Accept" : "application/json"
+  },
+  "status" : 200,
+  "headers" : {
+    "content-type" : "application/json",
+    "transfer-encoding" : "chunked"
+  },
+  "provenance" : {
+    "productionCodeUnchanged" : "true",
+    "recordedAt" : "2026-12-02T15:22:10.298692524Z",
+    "sourceCommit" : "1c2e00dbc77385542b1ce50f74afa8125bab67bc"
+  }
+}

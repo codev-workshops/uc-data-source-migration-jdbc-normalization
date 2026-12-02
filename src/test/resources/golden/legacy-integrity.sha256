@@ -1,0 +1,13 @@
+# SHA-256 of the normalized legacy files on origin/main (package, import and @Deprecated lines removed).
+# Recorded once in S0 from origin/main at 8b7f27bafdd71f42f88f1bbb80f6bd86fc157b9d. Never edit.
+41fa26a2a7e7e7a5a3bfe7be65b552eab4de7eeab8920e2cc8ea41c0dfd4dcc4  src/main/java/com/workshop/loanservice/service/LoanService.java
+6c0c3a86bdd0d315879d8f947ee91d47b74ad3d513e5fc87bcecf0241535aaad  src/main/java/com/workshop/loanservice/entity/LegacyBorrower.java
+a0fd4c33ff0086da2625e5262366ad4c0d9c89030661d0305b038d01690a1560  src/main/java/com/workshop/loanservice/entity/LegacyLoanProduct.java
+c707035c8ad340479d777b0d18c61bf51a19987c77ab6914a44e069203ee50a7  src/main/java/com/workshop/loanservice/entity/LegacyLoanAccount.java
+e0c209ac55fa17a809b7dbc536ec25e5ac82fe4963179283384d192ed3b74bc6  src/main/java/com/workshop/loanservice/entity/LegacyPayment.java
+3b4a466e576862b0f8dbba1e43a9714ff6211a0ef6cf3a887ac1c0ad3cffb860  src/main/java/com/workshop/loanservice/repository/LegacyBorrowerRepository.java
+44239fc58d8b9ea62ec4d9e4cc500d6301c96418c6374f546a9c0fda8efafb23  src/main/java/com/workshop/loanservice/repository/LegacyLoanProductRepository.java
+bd23a78364cbe6902454400e265461f21b4da721d95d94da132a44f2995b5095  src/main/java/com/workshop/loanservice/repository/LegacyLoanAccountRepository.java
+92573915549cec53ddec1f26da53a5a0cfc1e5e78778b243a5b2883885c4e03a  src/main/java/com/workshop/loanservice/repository/LegacyPaymentRepository.java
+7128ced9d31a8cfd519143b76865a3af437aff15d0ed7392be23b7f032dc51c9  src/main/resources/schema-legacy.sql
+6b7b3e9f7e1517c8e0317f99653b68353d01958ecee938e439abd82098f4bd6f  src/main/resources/data-legacy.sql
