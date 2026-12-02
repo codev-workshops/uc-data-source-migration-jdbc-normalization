@@ -22,7 +22,7 @@
 |---|---|
 | `ModernLoanServiceLabelTest` | Every enum value gets its legacy label, null gives `Unknown`, `MM/dd/yyyy`, amount scale kept |
 | `ModernServiceBoundaryTest` | The modern service has no parsing or legacy references (with `LegacyBoundaryTest`) |
-| `ModernModeStartupTest` | `mode=modern` on an empty `MODERN` schema fails startup with the `--migrate` hint |
+| `ModernModeStartupTest` | `mode=modern` on an empty `MODERN` schema fails startup with the `--migrate` hint; `--migrate` itself still runs with `mode=modern` (the migration process turns the guard off) |
 | `ModernPaymentOrderIT` | A January 2026 payment: legacy lists it last (text sort), modern first (real date, ID2) |
 | `AllowedDifferences(Test)` | `golden/allowed-differences.json` holds only ID1 and ID2; ID1 only for `originalAmount` scale, ID2 only for payment lists that are sorted newest first; the raw-body check still catches any other change |
 | `ApiRegressionIT` | `mode=legacy`, `exact`: 20/20 `IDENTICAL` |
@@ -37,7 +37,7 @@
 | Original `LoanService` unchanged | `LegacyCodeIntegrityTest` |
 | No parsing in the service | `ModernServiceBoundaryTest`, `LegacyBoundaryTest` |
 | Legacy unaffected | `mode=legacy` 20/20 `IDENTICAL` `exact`, two runs |
-| Full `./mvnw verify` | 117 tests, 0 failures |
+| Full `./mvnw verify` | 118 tests, 0 failures (117 in the recorded evidence, plus the review fix test) |
 
 ## Notes
 
