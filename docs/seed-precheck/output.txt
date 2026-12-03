@@ -1,0 +1,51 @@
+== ISSUES (migration-relevant)
+none
+== CHANGES {}
+== INFO
+DV2: 10/10 payment ids derivable; max id 2025120005; identity must restart at 2025120006 (I9)
+== WARNINGS (data quality, not migration errors)
+PMT-2025120001: total 1487.02 != principal+interest+escrow+late fee 1887.02 (diff 400.00)
+PMT-2025110001: total 1487.02 != principal+interest+escrow+late fee 1887.02 (diff 400.00)
+PMT-2025120003: received 2025-12-05 after payment date 2025-12-01
+PMT-2025110003: total 1077.05 != principal+interest+escrow+late fee 1124.55 (diff 47.50)
+PMT-2025110003: received 2025-11-18 after payment date 2025-11-01
+PMT-2025110003: late fee 47.50
+LN-2018-00089: delinquency_days 15 with status ACTIVE
+LN-2019-00142: BORR_SSN_LST4 '0142' equals the last 4 digits of the borrower's phone number
+LN-2020-00398: BORR_SSN_LST4 '0198' equals the last 4 digits of the borrower's phone number
+LN-2018-00089: BORR_SSN_LST4 '0167' equals the last 4 digits of the borrower's phone number
+LN-2021-00567: BORR_SSN_LST4 '0134' equals the last 4 digits of the borrower's phone number
+LN-2017-00034: BORR_SSN_LST4 '0156' equals the last 4 digits of the borrower's phone number
+== I1 legacy,modern {'CDW_BORR_MSTR': (5, 5), 'CDW_LN_PROD': (5, 5), 'CDW_LN_ACCT': (5, 5), 'CDW_PMT_HIST': (10, 10)}
+== I2
+  CDW_BORR_MSTR.BORR_ANN_INCM 505500
+  CDW_LN_PROD.PROD_MIN_AMT 200000
+  CDW_LN_PROD.PROD_MAX_AMT 4922030
+  CDW_LN_ACCT.LN_ORIG_AMT 1590000
+  CDW_LN_ACCT.LN_CURR_BAL 1403234.79
+  CDW_LN_ACCT.LN_INT_RT 21.250
+  CDW_LN_ACCT.LN_PMT_AMT 8768.21
+  CDW_LN_ACCT.LN_ESCROW_BAL 18876.37
+  CDW_LN_ACCT.LN_LTV_PCT 378.5
+  CDW_LN_ACCT.PROP_APRS_VAL 2147000
+  CDW_PMT_HIST.PMT_AMT 17536.42
+  CDW_PMT_HIST.PMT_PRIN_AMT 7508.52
+  CDW_PMT_HIST.PMT_INT_AMT 9584.56
+  CDW_PMT_HIST.PMT_ESCROW_AMT 1243.34
+  CDW_PMT_HIST.PMT_LATE_FEE 47.50
+== I3
+  CDW_BORR_MSTR.BORR_STAT_CD {'ACT': 5}
+  CDW_LN_PROD.PROD_RT_TYP {'FIXED': 4, 'VARIABLE': 1}
+  CDW_LN_PROD.PROD_STAT_CD {'ACT': 5}
+  CDW_LN_ACCT.LN_STAT_CD {'ACT': 5}
+  CDW_LN_ACCT.PROP_TYP_CD {'SFR': 3, 'CND': 1, 'TWN': 1}
+  CDW_PMT_HIST.PMT_TYP_CD {'REG': 10}
+  CDW_PMT_HIST.PMT_STAT_CD {'PST': 10}
+== ID1 scale-only differences: 5
+  ('CDW_LN_ACCT', 'LN-2019-00142', 'LN_ORIG_AMT', '285000', '285000.00')
+  ('CDW_LN_ACCT', 'LN-2020-00398', 'LN_ORIG_AMT', '420000', '420000.00')
+  ('CDW_LN_ACCT', 'LN-2018-00089', 'LN_ORIG_AMT', '195000', '195000.00')
+  ('CDW_LN_ACCT', 'LN-2021-00567', 'LN_ORIG_AMT', '525000', '525000.00')
+  ('CDW_LN_ACCT', 'LN-2017-00034', 'LN_ORIG_AMT', '165000', '165000.00')
+== ID2 order differences: 0
+== payment dates span 2025-11-01 2025-12-15

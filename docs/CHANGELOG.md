@@ -8,6 +8,11 @@ Newest entries first.
 
 ---
 
+## Seed pre-check script (`feature/rakhitha/seed-precheck-script`)
+
+The planning pre-check (proposal 7.9) is committed as `docs/seed-precheck/analyze_seed.py` with its output. It is
+planning evidence, not part of the build; it predates C15 and C16, which doesn't change its result on the seed.
+
 ## S6: production removal and retention, documented only (`feature/rakhitha/s6-production-removal-doc`)
 
 The steps for production are written down, and nothing is deleted in this exercise:

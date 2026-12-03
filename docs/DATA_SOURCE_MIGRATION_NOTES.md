@@ -485,7 +485,7 @@ issue. `CleanMigrationGateIT` accepts `DATA_QUALITY` lines only if they equal th
 
 **Pre-check done during planning (copied from proposal section 7.9):**
 
-A throwaway script (not in the repo; attached to the proposal discussion) applied every planned rule to the unchanged `data-legacy.sql`: strict `MM/dd/yyyy` dates, amounts with commas and the modern precision and scale, integers, the code lists (DV5), the modern lengths and `NOT NULL` columns, duplicate natural keys, missing references, copied borrower names (D4) and the payment ID rule (DV2).
+A planning script, now committed as `docs/seed-precheck/analyze_seed.py` with its output in `docs/seed-precheck/output.txt`, applied every planned rule to the unchanged `data-legacy.sql`: strict `MM/dd/yyyy` dates, amounts with commas and the modern precision and scale, integers, the code lists (DV5), the modern lengths and `NOT NULL` columns, duplicate natural keys, missing references, copied borrower names (D4) and the payment ID rule (DV2).
 
 - **Migration result:** no rejected rows, no `TRIMMED`, `BLANK_TO_NULL` or `KEPT_AS_STORED` changes, no duplicates, no missing references, and the copied names match. I1 is 5/5/5/10. All 10 payment IDs are derivable; the payment identity must restart at `2025120006` (I9).
 - **ID1:** only `originalAmount` changes scale, on all 5 loans (`285000` becomes `285000.00`). Every other API amount already has 2 decimals, and the interest rate has 3.
