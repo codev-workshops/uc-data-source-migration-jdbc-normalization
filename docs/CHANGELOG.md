@@ -8,6 +8,12 @@ Newest entries first.
 
 ---
 
+## Runtime switch how-to (`feature/rakhitha/runtime-switch-howto`)
+
+The migration notes (section 14.4) now explain how to switch between legacy and modern while the server runs: starting
+the parallel run, the startup token, the admin page and the `curl` calls, reading the discrepancy logs and metrics,
+the integrity checks, the audit log and rollback. Every command was run on the packaged jar. Docs only.
+
 ## S6: production removal and retention, documented only (`feature/rakhitha/s6-production-removal-doc`)
 
 The steps for production are written down, and nothing is deleted in this exercise:

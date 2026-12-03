@@ -55,7 +55,8 @@ java -jar target/loan-service-1.0.0.jar --app.loan-service.mode=legacy   # rollb
 `mode=modern` refuses to start until `--migrate` has filled the `MODERN` schema. The first start on a new database
 seeds `LEGACY` once; delete `./data/db/` to start again from an empty database. What `--migrate` does, its reports and
 exit codes, and how a new database is seeded after the migration code is removed:
-[notes section 14](docs/DATA_SOURCE_MIGRATION_NOTES.md#14-how-to-run). `./mvnw verify` runs the full suite;
+[notes section 14](docs/DATA_SOURCE_MIGRATION_NOTES.md#14-how-to-run). Switching between legacy and modern while the
+server runs (parallel run, admin page on `127.0.0.1:8081`): notes section 14.4. `./mvnw verify` runs the full suite;
 `./mvnw verify -Pperformance` adds the benchmark.
 
 The app runs on `http://localhost:8080` with endpoints:
