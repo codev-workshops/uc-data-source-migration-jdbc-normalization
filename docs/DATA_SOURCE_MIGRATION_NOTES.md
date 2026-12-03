@@ -535,7 +535,7 @@ rejections and add no finding. Only tests that plant invalid rows may have rejec
 ./mvnw verify                                   # full suite (unit and integration)
 ./mvnw verify -Pperformance                     # plus the S4B benchmark (report in target/perf/)
 ./mvnw -DskipTests package
-java -jar target/loan-service-1.0.0.jar --migrate          # once: backup, migrate, checks, report; exit 0 or 1
+java -jar target/loan-service-1.0.0.jar --migrate          # backup, migrate, checks, report; exit 0 or 1
 java -jar target/loan-service-1.0.0.jar                    # serves mode=modern (the default)
 java -jar target/loan-service-1.0.0.jar --app.loan-service.mode=legacy      # rollback
 java -jar target/loan-service-1.0.0.jar --app.loan-service.mode=migration \
@@ -543,9 +543,64 @@ java -jar target/loan-service-1.0.0.jar --app.loan-service.mode=migration \
 java -jar target/loan-service-1.0.0.jar --migrate --app.backup.restore-from=./backups/<run>   # restore
 ```
 
-`mode=modern` refuses to start while `MODERN` is empty and says to run `--migrate` or use `mode=legacy`. Delete
-`./data/db/` to reset the database. Migration reports go to `./migration-reports/`, backups to `./backups/` and the
-audit log to `./logs/migration-audit.log`.
+All paths are relative to the folder the jar is started from.
+
+### 14.1 Starting from an empty database (today)
+
+```bash
+rm -rf data/db                                             # reset: the only way to reseed
+java -jar target/loan-service-1.0.0.jar --migrate          # seeds LEGACY, then migrates it to MODERN
+java -jar target/loan-service-1.0.0.jar                    # mode=modern serves the migrated data
+```
+
+Every start, including `--migrate`, opens the H2 file `./data/db/loandb` and creates it if it is missing. Then:
+
+1. **Legacy seed, first start only.** `LegacySeedInitializer` runs the unchanged `schema-legacy.sql` and
+   `data-legacy.sql` only while the `LEGACY` schema has no tables. Later starts skip it, so restarting never adds
+   duplicate rows or fails, and `LEGACY` is never written again. If a first start fails after the tables are created,
+   `LEGACY` is left half-seeded and is not repaired: delete `./data/db/` and start again.
+2. **Modern schema.** Flyway creates or upgrades `MODERN` (V1). It starts empty; only `--migrate` fills it.
+3. `mode=modern` refuses to start while `MODERN` is empty and says to run `--migrate` or use `mode=legacy`.
+
+Checked on a clean folder with the packaged jar: the first `--migrate` seeded and migrated 5/5/5/10 rows (exit 0);
+a second `--migrate` read the same 5/5/5/10 rows, inserted nothing (all `already_migrated`) and exited 0; the modern
+server then served `GET /api/loans` with HTTP 200.
+
+### 14.2 What `--migrate` does
+
+`--migrate` is a separate process: it runs the migration, then exits. The server never migrates
+(`app.migration.enabled=false`).
+
+1. Checks that the `MODERN` schema is at the expected Flyway version, and Hibernate validates the modern tables
+   (skipped only for a restore, so a damaged table can be restored).
+2. **Backs up `LEGACY` and `MODERN`** to `./backups/<run>/` (`legacy.sql`, `modern.sql`, `manifest.json` with
+   checksums) and verifies the backup. Nothing is written without a verified backup.
+3. Reads the legacy rows in legacy row order, parses them with the strict rules (C1 to C16) and maps codes to enums.
+4. Inserts the rows that are not already in `MODERN`, in one transaction; rows already migrated are counted as
+   `already_migrated`.
+5. Runs every check (KL9, D4, I1 to I11, DQ1). Any failure, operational rejection or unapproved rejection (R4) rolls
+   back everything and exits 1.
+6. Commits and writes the report to `./migration-reports/<run>/`: `migration-report.json` (counts per table, checks,
+   rejections), `migration-changes.csv` (every logged change), `migration.log` and `backup-manifest.json`. The START
+   and END of every run go to `./logs/migration-audit.log`, which is never rotated or deleted.
+
+**Exit codes:** 0 = committed, 1 = nothing committed (the reason is in the report and the log).
+
+**Re-runs** are safe: a second run inserts only legacy rows not yet in `MODERN`, and the checks run again over all
+rows.
+
+**Restore** (`--migrate --app.backup.restore-from=./backups/<run>`) puts `MODERN` back to that verified backup
+instead of migrating; `LEGACY` is never written, so it needs no restore. The settings are in `src/main/resources/migration/migration.properties`.
+
+### 14.3 Starting from an empty database after the removal
+
+Once the migration code and `LEGACY` are removed (section 17), there is nothing to migrate from. A new database then
+gets its data directly in the modern schema:
+
+- **Dev and test:** Flyway creates the schema as today. `src/test/resources/golden/modern-seed-data.sql` (the exact
+  `--migrate` output for the seed, kept equal to it by a test) moves to the main resources as a Flyway script that is
+  loaded only outside production, for example `db/dev-seed/V2__dev_seed.sql` on a dev-only Flyway location.
+- **Production:** never seeded. It keeps the migrated data, and restores come from the normal database backups.
 
 ## 15. Evidence
 

@@ -18,6 +18,7 @@ modern mode after two fixes, both in this change. Migration-only tests now live 
 `--migrate` fails instead of silently succeeding when the migration code is missing.
 Natural keys and the references to them are now stored exactly as legacy holds them (rule C16), so a padded ID
 finds the same record in both modes; a restore no longer needs the Hibernate schema check to pass.
+The notes now explain how to start from an empty database, what `--migrate` does, and how a new database is seeded after removal.
 Details: `docs/stories/S5-docs-cleanup.md`; report: `docs/test-reports/05-final/README.md`.
 
 ## S4B: performance benchmark and the C15 API-text fix (`feature/rakhitha/s4b-performance`)
