@@ -588,6 +588,8 @@ server then served `GET /api/loans` with HTTP 200.
 
 **Re-runs** are safe: a second run inserts only legacy rows not yet in `MODERN`, and the checks run again over all
 rows.
+A legacy row updated since the last run fails I6, so the run rolls back; after a rollback to legacy, `MODERN` is
+emptied and migrated again (section 17.2).
 
 **Restore** (`--migrate --app.backup.restore-from=./backups/<run>`) puts `MODERN` back to that verified backup
 instead of migrating; `LEGACY` is never written, so it needs no restore. The settings are in `src/main/resources/migration/migration.properties`.
@@ -711,14 +713,21 @@ borrower and product are loaded as entities.
 
 **Documented only (S6); nothing is deleted in this exercise.** The `migration` package, the `legacy` code, the
 `LEGACY` schema, the reports, logs and backups all stay. In production the order is: step 0 (the migration gate), the
-cut-over (`docs/architecture/06_PRODUCTION_CUTOVER_PLAN.md`, phases 1 to 5), step 1 (remove the migration code) and,
-after the rollback window, step 2 (retire legacy). The retention rules (17.4) apply from the first rehearsal on.
+cut-over (`docs/architecture/06_PRODUCTION_CUTOVER_PLAN.md`, phases 1 to 5), step 1 (the rollback window, with the
+migration code and legacy both kept) and, once the window is closed, step 2 (remove the migration code) followed by
+step 3 (retire legacy). The retention rules (17.5) apply from the first rehearsal on.
+
+**The migration code is kept as long as a rollback to legacy is possible.** A rollback means going back to the old
+behaviour: legacy is the system of record again, and its tables can get new rows and updates. Going forward again
+then needs a new migration from the current legacy data, so the migration code can only be removed together with the
+rollback path.
 
 | Step | When | Who signs | Cut-over plan |
 |---|---|---|---|
 | 0. Production migration gate (R4) | Before the cut-over | Approver, data owner, key owners | Phases 0 to 2 |
-| 1. Remove the migration code | Cut-over verified: production `--migrate` flawless, parallel run with zero discrepancies (R3), `mode=modern` stable through hypercare | Approver | Phase 6.1 |
-| 2. Retire legacy | The rollback window has ended | Approver | Phase 6.3 |
+| 1. Rollback window | From `mode=modern` until the approver closes the window; nothing is removed | Approver (for any rollback) | Phase 5, rollback L4 |
+| 2. Remove the migration code | The rollback window is closed, KL9 is closed and `LEGACY` is archived | Approver | Phase 6.1 |
+| 3. Retire legacy | Right after step 2 | Approver | Phase 6.3 |
 
 ### 17.1 Step 0: production migration gate (R4)
 
@@ -736,9 +745,40 @@ after the rollback window, step 2 (retire legacy). The retention rules (17.4) ap
 5. **Performance:** run the S4B benchmark (section 16) in the same rehearsal environment and size the cut-over window
    from the rehearsal timings.
 6. **Cut-over day:** the real run must be flawless too. Any error means restore from the backup (L2) and no go-live.
-7. Archive every rehearsal's evidence (17.4).
+7. Archive every rehearsal's evidence (17.5).
 
-### 17.2 Step 1: remove the migration code
+### 17.2 Step 1: the rollback window and re-migration
+
+Everything stays during the window: the four migration folders, `--migrate`, `mode=migration`, the legacy code,
+`LEGACY`, and the backup taken by the cut-over `--migrate` before it wrote anything (its `MODERN` is empty).
+
+**After a rollback to legacy (L3) for any reason, `MODERN` is treated as flawed.** It is not reused or patched; it is
+emptied and migrated again from the current legacy data:
+
+1. Serve from `mode=legacy` (L3). Find and fix the cause (mapping, modern service, or legacy data at the source), with
+   a test that fails without the fix, in a new build.
+2. Empty `MODERN` by restoring the cut-over run's pre-migration backup:
+   `java -jar target/loan-service-1.0.0.jar --migrate --app.backup.restore-from=./backups/<cut-over-run>`. The
+   `RESTORED MODERN` audit line must show every count as 0. Only `MODERN` is replaced; `LEGACY` is never written.
+   `mode=modern` refuses to start on the empty `MODERN`, so it can't be served by mistake.
+3. Go through step 0 again from the rehearsal (17.1, items 3 to 7) on a new copy of production, then the cut-over plan
+   from phase 3: a flawless production `--migrate`, the parallel run with zero discrepancies (R3), GO / NO-GO 2 and
+   `mode=modern`. The new cut-over run's backup becomes the starting point for any later rollback.
+
+**Why not rerun `--migrate` over the old `MODERN`:** a re-run only inserts legacy rows that aren't in `MODERN` yet. A
+legacy row updated since the last run fails I6 (and I2 for amounts), so the run rolls back and exits 1.
+
+Checked on the packaged jar, after `--migrate` on the seed, by updating one loan balance and adding one payment in
+`LEGACY`:
+- a plain re-run failed I2 and I6, rolled back and exited 1;
+- restoring the pre-migration backup reported counts of 0 for all four tables;
+- a fresh `--migrate` then committed (exit 0) with 11 payments and the new balance of 250000.00.
+
+### 17.3 Step 2: remove the migration code
+
+Only when the approver closes the rollback window, KL9 is closed and `LEGACY` has been archived with a verified backup
+(17.5). Not before: without the migration code, a rollback could never be followed by a re-migration (17.2).
+
 
 **Backed by the S5 removal check** (`docs/test-reports/05-final/README.md`): deleting only the four folders compiled,
 passed the suite (58 unit, 41 integration tests), kept the legacy replay exact and the modern regression ID1-only, and
@@ -759,16 +799,16 @@ the jar refused `mode=migration`, exited 1 on `--migrate` and kept port 8081 clo
    **Keep** the `--migrate` branch of `LoanServiceApplication`, which exits 1 ("this build has no migration utility"):
    without it, a leftover `--migrate` in a script would start the web server instead of failing.
 5. **Keep** `src/test/resources/golden/modern-seed-data.sql`: `ModernApiRegressionIT` loads it, and it becomes the
-   source of the dev seed after step 2 (section 14.3).
+   source of the dev seed after step 3 (section 14.3).
 6. Check: `./mvnw clean verify` passes; `ModernApiRegressionIT` (`mode=modern`) differs only by ID1/ID2;
    `ApiRegressionIT` (`mode=legacy`) is still exact; `mode=migration` fails startup; port 8081 is not opened;
    `--migrate` exits 1. Expected diff: the four folders, the four items above and `docs/`.
 7. Record the change in `docs/CHANGELOG.md`.
 
-### 17.3 Step 2: retire legacy
+### 17.4 Step 3: retire legacy
 
-Only when the approver closes the rollback window, KL9 is closed, and `LEGACY` has been archived with a verified
-backup (17.4). Until then `mode=legacy` is the rollback path (L3).
+Right after step 2, as its own change, under the same conditions (rollback window closed, KL9 closed, `LEGACY`
+archived with a verified backup, 17.5).
 
 1. Remove the legacy code: `legacy.*` (the 12 `@Deprecated` classes, including `LegacyDataSourceConfig` and
    `LegacySeedInitializer`), `schema-legacy.sql`, `data-legacy.sql` and the `app.datasource.legacy.*` properties.
@@ -785,7 +825,7 @@ backup (17.4). Until then `mode=legacy` is the rollback path (L3).
 7. Check: `./mvnw clean verify` passes and `ModernApiRegressionIT` differs only by ID1/ID2. This reaches the final
    architecture (`docs/architecture/03_FINAL_ARCHITECTURE.md`). Record it in `docs/CHANGELOG.md`.
 
-### 17.4 Retention
+### 17.5 Retention
 
 Nothing below is ever deleted by the application. The audit log is never rotated.
 
@@ -796,6 +836,7 @@ Nothing below is ever deleted by the application. The audit log is never rotated
 | Per-build reports (payloads, diffs, JUnit XML) | `target/` | Regenerated by every build, not committed (evidence policy, S4). Archive the release build's copy with the release |
 | Rehearsal and production run evidence | `migration-reports/<run>/` (report, change log, `migration.log`, backup manifest), `backups/<run>/` with manifests, `logs/migration-audit.log` | Not in git (`.gitignore`): they hold production data, and the backups are unmasked. Archive every run to the release's access-controlled evidence store |
 | Parallel-run evidence | `MIGRATION_DISCREPANCY` and `ParallelRunMetrics` log lines | Archive with the release: they are the evidence for GO / NO-GO 2 |
+| Cut-over pre-migration backup | `backups/<cut-over-run>/` with its manifest | Kept where `--migrate` can restore it until step 3: it is the starting point of a re-migration (17.2). Then archived like every backup |
 | `LEGACY` schema | Production database | Archived with a verified backup before step 2. Never dropped while KL9 is open |
 
 **Retention period:** not set in this exercise. The data owner and compliance set it for the archived run evidence

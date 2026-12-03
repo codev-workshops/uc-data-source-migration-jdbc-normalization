@@ -19,7 +19,8 @@ flowchart TD
     C -->|flawless| PR["Phase 4: Parallel run in production"]
     PR -->|zero discrepancies| G2{"GO / NO-GO 2<br/>switch to modern"}
     G2 -->|go| M["Phase 5: mode=modern + hypercare"]
-    M -->|stable| X["Phase 6: Remove migration code, then legacy code<br/>after the rollback window; archive evidence"]
+    M -->|stable, rollback window closed| X["Phase 6: Remove migration code, then legacy code; archive evidence"]
+    M -->|rollback to legacy| RM["mode=legacy, fix, restore empty MODERN"] --> R
     R -->|any error| F1["Fix mapping or data, record decision, repeat"] --> R
     C -->|any error| RB["Restore from backup, stay on legacy"]
     PR -->|any discrepancy| RL["Route back to LEGACY_ONLY, investigate"]
@@ -132,9 +133,9 @@ The detailed steps, checks and retention rules are in `docs/DATA_SOURCE_MIGRATIO
 
 | # | Step |
 |---|---|
-| 6.1 | Delete the `migration` folders in one step (package, resources, tests), after archiving `reconciliation.sql` to `docs/`; suite and regression pass in `mode=modern`; port 8081 no longer opens |
+| 6.1 | When the rollback window ends (approver signs), not before: delete the `migration` folders in one step (package, resources, tests), after archiving `reconciliation.sql` to `docs/`; suite and regression pass in `mode=modern`; port 8081 no longer opens |
 | 6.2 | Archive and retain: `docs/test-reports/**`, golden files, backups with manifests, migration reports, `logs/migration-audit.log`, the parallel-run logs, every rehearsal's evidence (notes section 17.4) |
-| 6.3 | When the rollback window ends (approver signs): archive the `LEGACY` schema with a verified backup, then remove `legacy.*`, `schema-legacy.sql`, `data-legacy.sql`, the legacy data source, `LoanServiceSelectionConfig` and `app.loan-service.mode`; drop `LEGACY`. Suite and modern regression pass. This reaches the final architecture |
+| 6.3 | Right after 6.1: archive the `LEGACY` schema with a verified backup, then remove `legacy.*`, `schema-legacy.sql`, `data-legacy.sql`, the legacy data source, `LoanServiceSelectionConfig` and `app.loan-service.mode`; drop `LEGACY`. Suite and modern regression pass. This reaches the final architecture |
 
 ## 10. Rollback summary
 
@@ -144,6 +145,7 @@ The detailed steps, checks and retention rules are in `docs/DATA_SOURCE_MIGRATIO
 | L2 | Problem found after a committed run | `--migrate --app.backup.restore-from=<run>` | `MODERN` restored from verified backup |
 | Route | Discrepancy during parallel run | Admin route back to `LEGACY_ONLY` | Legacy answers, no restart |
 | L3 | Regression after switching | `mode=legacy` restart; tagged redeploy as fallback | Original code serves |
+| L4 | Going forward again after L3 (rollback window still open) | `MODERN` is treated as flawed: fix, restore the cut-over pre-migration backup (empty `MODERN`), repeat from phase 1 (notes section 17.2) | `MODERN` rebuilt from current legacy data |
 
 ## 11. Never do
 
@@ -153,3 +155,4 @@ The detailed steps, checks and retention rules are in `docs/DATA_SOURCE_MIGRATIO
 - Edit an applied Flyway version or run `flyway clean`.
 - Change or correct legacy data from the migration utility.
 - Delete reports, logs, backups or change logs.
+- Remove the migration code while a rollback to legacy is still possible.

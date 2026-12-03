@@ -8,6 +8,13 @@ Newest entries first.
 
 ---
 
+## Migration code kept through the rollback window (`feature/rakhitha/keep-migration-until-legacy-retired`)
+
+Notes section 17 now keeps the migration code for as long as a rollback to legacy is possible, and removes it
+right before legacy (steps 2 and 3). After a rollback, `MODERN` is treated as flawed: it is emptied by restoring the
+cut-over pre-migration backup and migrated again through the full gate (17.2, cut-over plan L4). Checked on the jar.
+Docs only.
+
 ## Seed pre-check script (`feature/rakhitha/seed-precheck-script`)
 
 The planning pre-check (proposal 7.9) is committed as `docs/seed-precheck/analyze_seed.py` with its output. It is

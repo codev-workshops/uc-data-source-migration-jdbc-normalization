@@ -52,7 +52,7 @@ resources: application.properties, db/migration/V1__create_modern_tables.sql (+ 
 
 | Removed | When (cut-over plan) |
 |---|---|
-| `migration` package (`utility`, `parallelrun`, `admin`), `src/main/resources/migration/`, migration test folders, port 8081 | Phase 6.1, after cut-over is verified |
+| `migration` package (`utility`, `parallelrun`, `admin`), `src/main/resources/migration/`, migration test folders, port 8081 | Phase 6.1, when the rollback window ends (kept until then for re-migration, notes 17.2) |
 | `legacy` package, `schema-legacy.sql`, `data-legacy.sql`, legacy data source, `LoanServiceSelectionConfig`, `app.loan-service.mode`, `LEGACY` schema (after archival) | Phase 6.3, after the rollback window ends |
 | Golden-replay tests in `legacy`/`migration` modes | With the code they test; their reports stay archived |
 

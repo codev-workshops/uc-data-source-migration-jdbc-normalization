@@ -112,7 +112,7 @@ flowchart TD
 - **Branch:** `feature/rakhitha/s6-production-removal-doc`. **Depends on:** S5.
 - **Work:** "Production removal and retention" section in the notes, linked from the changelog, pointing to `06_PRODUCTION_CUTOVER_PLAN.md`.
 - **Acceptance:** section exists; removal step backed by the S5 removal check; nothing deleted.
-- **Done (S6):** notes section 17: step 0 (R4 gate), step 1 (migration code), step 2 (legacy), retention table; cut-over plan phase 6 points to it. Only `docs/` changed. Details: `docs/stories/S6-production-removal-doc.md`.
+- **Done (S6):** notes section 17: step 0 (R4 gate), step 1 (migration code), step 2 (legacy), retention table; cut-over plan phase 6 points to it. Only `docs/` changed. Details: `docs/stories/S6-production-removal-doc.md`. Changed after S6: the migration code is kept through the rollback window and removed just before legacy; a rollback is followed by a re-migration from an empty `MODERN` (notes 17.2).
 
 ## 4. Test inventory (by story)
 
