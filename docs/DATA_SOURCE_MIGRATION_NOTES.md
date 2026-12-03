@@ -1,39 +1,73 @@
 # Data Source Migration Notes
 
 **Task 5 deliverable.** What was migrated, every decision with its reasoning, the patterns used, how to run each part,
-and what is still open before production. Sources: the approved proposal (`docs/architecture/00_MIGRATION_PROPOSAL.md`;
-sections marked "copied" are taken from it word for word), the stories (`docs/stories/`) and the change log.
+and what is still open before production. Sources: the approved [proposal](architecture/00_MIGRATION_PROPOSAL.md)
+(sections marked "copied" are taken from it word for word, and each one links to its source), the
+[stories](stories) and the [change log](CHANGELOG.md). The [document map](#document-map) below lists every other
+document and report. For non-technical readers there is a [stakeholder summary](MIGRATION_NOTES_STAKEHOLDER_SUMMARY.md)
+of these notes.
 
 > **State at the end of this exercise:** `app.loan-service.mode=modern` is the default. Nothing is cleaned up: the
 > `migration` package, the `legacy` code (flagged `@Deprecated`), the `LEGACY` schema, reports, logs and backups all
-> stay. Production removal is documented, not carried out (cut-over plan phase 6, `06_PRODUCTION_CUTOVER_PLAN.md`).
+> stay. Production removal is documented, not carried out ([section 17](#17-production-removal-and-retention) and
+[cut-over plan phase 6](architecture/06_PRODUCTION_CUTOVER_PLAN.md#9-phase-6-close-out)).
+
+## Document map
+
+Start with the stakeholder summary or section 1 below, then follow the links.
+
+| Area | Document | What it holds |
+|---|---|---|
+| Overview | [Stakeholder summary of these notes](MIGRATION_NOTES_STAKEHOLDER_SUMMARY.md) | These notes in plain language: result, safety, open decisions, production steps |
+| Overview | [Stakeholder brief](architecture/04_STAKEHOLDER_BRIEF.md) | The plan in plain language, written before the work started |
+| Overview | [README](../README.md) | Build, run and test commands |
+| Task | [Migration tasks](MIGRATION_TASKS.md) | The assignment: Tasks 1 to 5 and their success criteria |
+| Task | [Modern schema spec](../data/modern-schema/modern_tables.sql), [column mappings](../data/mappings/column_mappings.md) | The given target schema and legacy-to-modern column mapping |
+| Design | [Migration proposal](architecture/00_MIGRATION_PROPOSAL.md) | The approved design: rules R1 to R4, assumptions, decisions, ADRs, mapping rules, testing strategy, risks |
+| Design | [Current architecture](architecture/01_CURRENT_ARCHITECTURE.md) | The legacy service as it was before the migration |
+| Design | [Transition architecture](architecture/02_TRANSITION_ARCHITECTURE.md) | Legacy and modern side by side, the migration utility and the parallel run |
+| Design | [Final architecture](architecture/03_FINAL_ARCHITECTURE.md) | The modern-only service after the migration code and legacy are removed |
+| Plan | [Implementation plan](architecture/05_IMPLEMENTATION_PLAN.md) | Stories S0 to S6 with their order, scope and status |
+| Plan | [Production cut-over plan](architecture/06_PRODUCTION_CUTOVER_PLAN.md) | Phases 0 to 6, roles, go/no-go gates and rollback levels L1 to L4 |
+| Stories | [S0](stories/S0-api-baseline.md), [S0B](stories/S0B-service-interface.md), [S1](stories/S1-modern-persistence.md), [S2](stories/S2-migration-utility.md), [S3](stories/S3-modern-service.md), [S3B](stories/S3B-parallel-run.md), [S4](stories/S4-final-regression.md), [S4B](stories/S4B-performance.md), [S5](stories/S5-docs-cleanup.md), [S6](stories/S6-production-removal-doc.md) | What each story built, its acceptance criteria and its result |
+| Evidence | [S0 API baseline](test-reports/00-baseline/README.md) | The "before" API responses and the legacy data they came from |
+| Evidence | [S2 seed migration run](test-reports/02-migration/README.md) | Report, change log and backup manifest of the seed `--migrate` run |
+| Evidence | [S4 final regression](test-reports/04-final/README.md) | Legacy and modern compared on every endpoint, in every mode |
+| Evidence | [S4B performance](test-reports/04b-performance/README.md) | Benchmark results (ms) and their analysis |
+| Evidence | [S5 final report](test-reports/05-final/README.md) | Final test results and the removal check |
+| Evidence | [Golden files](../src/test/resources/golden), [approved differences](../src/test/resources/golden/allowed-differences.json) | The recorded API responses every build is compared with, and the ID1/ID2 allow-list |
+| Evidence | [Data-quality baseline](../src/test/resources/migration/data-quality-baseline.csv) | The source data-quality findings DQ1 must reproduce exactly ([section 11](#11-data-quality-baseline-dq1)) |
+| Evidence | [Seed pre-check](seed-precheck/analyze_seed.py) and its [output](seed-precheck/output.txt) | The planning check of the seed data against the mapping rules |
+| History | [Change log](CHANGELOG.md) | Every change, story by story |
 
 ## 1. Summary
 
 | Task | Delivered | Story |
 |---|---|---|
-| 1. Modern data source | Flyway `V1` (`MODERN`), typed entities with enums and relationships, modern repositories; two data sources on one H2 file database (AS1) | S1 |
-| 2. Migration utility | `java -jar loan-service.jar --migrate`: verified backup, strict parsing and mapping, payment IDs, change log, checks KL9/D4/I1–I11/DQ1, report, exit code | S2 |
-| 3. Modern service | `service.LoanService` on the modern repositories, chosen by `app.loan-service.mode`; the original moved unchanged to `legacy.*` | S0B, S3 |
-| 4. Regression | 20 golden cases recorded once (S0), replayed in every mode; only ID1/ID2 differ | S0, S4 |
-| 5. Documentation | This file; `application.properties` defaults to `mode=modern`; every `legacy.*` class `@Deprecated` | S5 |
-| Bonus: runtime switch | `mode=migration`: 4 routes switched at runtime from a loopback admin page, live legacy/modern comparison (R3) | S3B |
-| Bonus: reconciliation SQL | `src/main/resources/migration/sql/reconciliation.sql`, run by `--migrate` and the admin page | S2, S3B |
-| Bonus: performance | Generated legacy-format data, V1/V2/V3 benchmark (`-Pperformance`) | S4B |
+| 1. Modern data source | Flyway `V1` (`MODERN`), typed entities with enums and relationships, modern repositories; two data sources on one H2 file database (AS1) | [S1](stories/S1-modern-persistence.md) |
+| 2. Migration utility | `java -jar loan-service.jar --migrate`: verified backup, strict parsing and mapping, payment IDs, change log, checks KL9/D4/I1–I11/DQ1, report, exit code | [S2](stories/S2-migration-utility.md) |
+| 3. Modern service | `service.LoanService` on the modern repositories, chosen by `app.loan-service.mode`; the original moved unchanged to `legacy.*` | [S0B](stories/S0B-service-interface.md), [S3](stories/S3-modern-service.md) |
+| 4. Regression | 20 golden cases recorded once (S0), replayed in every mode; only ID1/ID2 differ | [S0](stories/S0-api-baseline.md), [S4](stories/S4-final-regression.md) |
+| 5. Documentation | This file; [`application.properties`](../src/main/resources/application.properties) defaults to `mode=modern`; every `legacy.*` class `@Deprecated` | [S5](stories/S5-docs-cleanup.md) |
+| Bonus: runtime switch | `mode=migration`: 4 routes switched at runtime from a loopback admin page, live legacy/modern comparison (R3) | [S3B](stories/S3B-parallel-run.md) |
+| Bonus: reconciliation SQL | [`src/main/resources/migration/sql/reconciliation.sql`](../src/main/resources/migration/sql/reconciliation.sql), run by `--migrate` and the admin page | [S2](stories/S2-migration-utility.md), [S3B](stories/S3B-parallel-run.md) |
+| Bonus: performance | Generated legacy-format data, V1/V2/V3 benchmark (`-Pperformance`) | [S4B](stories/S4B-performance.md) |
 
 **Result:** the migration fixes the storage (typed, normalized, with foreign keys) and keeps the API contract. On the
 seed data: 5/5/5/10 rows, zero rejections, all checks pass, and the API differs only by the 15 approved ID1 changes.
 
 ## 2. Binding rules (R1 to R4, copied)
 
+Source: [proposal section 1A](architecture/00_MIGRATION_PROPOSAL.md#1a-binding-rules).
+
 Every design decision, story and review in this document must follow these rules. A change that would break one of them is not allowed. It has to be escalated for an explicit decision.
 
 | Rule | Statement | What it covers | How it is enforced |
 |---|---|---|---|
-| **R1: The API contract must not change** | Every endpoint keeps the same request, response and error behaviour before, during and after the migration. **The only exceptions are the owner-approved intentional differences in section 9B (ID1 decimal places, ID2 payment order)**, each with a narrow rule in `allowed-differences.json` | Endpoint paths and HTTP methods; status codes, including today's 500 for unknown IDs and 200 `[]` for an unknown loan's payments; `Content-Type`; JSON field names, nesting, types and `null` handling (for example `"loans":null` in borrower lists); values and their formatting (`MM/dd/yyyy` dates, code labels, name and address composition); list order; the shape of error bodies | S0 golden files, recorded once and never re-recorded (ADR-11); the API regression harness run at every story and in every mode (section 7.3); the parallel-run comparison in migration mode (section 4.8). Controllers and DTOs are not changed, apart from the injected type in S0B |
-| **R2: Legacy logic must not change; the plumbing around it may** | The legacy business logic keeps running exactly as it does today, as the reference and as the rollback target. Supporting changes **around** it are allowed when the migration needs them or they improve the architecture, as long as the legacy path still matches the golden files on the final code | **Frozen (no logic edits; moved to `legacy.*` in S0B):** `LoanService` (its conversion helpers, lookups and error throwing); the `Legacy*` entities and repositories; `schema-legacy.sql` and `data-legacy.sql`. The legacy data is only read, never written. **Plumbing (may change, must stay transparent):** the `LoanOperations` interface, `LegacyLoanServiceAdapter`, the injected type in the controllers, and the data source, EntityManagerFactory and transaction manager configuration | **1. Frozen files:** `LegacyCodeIntegrityTest` compares each frozen file with its `main` version after removing **only** the `package` and `import` lines and `@Deprecated`; everything else must be identical (SHA-256 of the normalized text, manifest recorded from `main` in S0). **2. Legacy path on the final code:** the golden regression runs in `mode=legacy` in every story and **again on the final code in S4 and S5**, after all plumbing is in, so it proves the plumbing broke nothing. **3. Supporting checks (cheap, kept):** `LegacyAdapterDelegationTest` (pure pass-through) and `LegacyPathWiringTest` (adapter, the one `LoanService`, the legacy data source on the `LEGACY` schema). **Data:** read-only legacy transactions. The only planned changes to frozen files are the move into `legacy.*` in S0B and `@Deprecated` in S5. Neither changes logic, and the normalized comparison ignores exactly those lines |
-| **R3: Go-live requires zero discrepancy logs** | Cutover to modern (S3B stage 3 onward, and `mode=modern`) is allowed only if the tests pass with **zero `MIGRATION_DISCREPANCY` error logs** | Every legacy vs modern difference that `MigrationLoanService` finds, **except the approved ID1 and ID2 differences** (section 9B), which are counted separately as `approvedDifferences` and logged at `INFO`. That covers: a different value, field, type, order or `null`, and a different outcome (one side throws, or the two throw different exceptions) | `DiscrepancyGateIT` runs the full golden regression in `mode=migration` with `BOTH_RETURN_LEGACY` and `BOTH_RETURN_MODERN`. It forces `discrepancy-check.enabled=true`, captures the logger with Logback's `ListAppender` (already on the classpath), and fails on any event. During a manual parallel run, `grep -c MIGRATION_DISCREPANCY logs/loan-service.log` must be 0 and the `mismatches` and `errors` metrics must be 0. Turning the checks off (for example in the `perf` profile) never makes the gate pass, because the gate test turns them on itself |
-| **R4: Go-live requires a flawless migration on the data being migrated** | No go-live until a `--migrate` run on the data that will actually be migrated finishes with **no errors**. A clean run on the provided seed data certifies the migration **only for that data**. For production, the same gate must be met on production data: first on rehearsal copies, then on the real cut-over run | "No errors" means exit code 0, zero `REJECTED`, `CHILD_OF_REJECTED` and `DUPLICATE_SKIPPED` lines, all of I1 to I11 and DQ1 passing, and every other change-log line (`ID_GENERATED`, `BLANK_TO_NULL`, `TRIMMED`, `KEPT_AS_STORED`) reviewed and accepted. On the seed data there must be no change-log lines at all apart from the summary counts | `CleanMigrationGateIT` (S2) runs `--migrate` on the unmodified seed data and fails on any of the above. For production, the documented rehearsal procedure (S6, step 0) must be followed, with its evidence archived. Any error in the real cut-over run means restore from the backup and no go-live. Open production blockers (KL8 SSN encryption; KL9 dropped data that cannot be recreated) must be closed before the first production rehearsal Rejection policy (approved by Rakhitha): a rejected **non-operational** record is acceptable only with an approved reason category: `DUPLICATE` (a copy of a migrated record), `INCOMPLETE_INACTIVE` (incomplete, and the customer no longer exists), or `OBSOLETE` (too old, or too corrupt to correct or make sense of). Each is listed by key, category and approver in the report and change log; its records then no longer appear in the API, which is documented. Any rejected **operational** record blocks go-live: a loan with status `ACT`, `DFT` or `FRB`, its borrower and product, and its payments. **All test data must migrate with zero rejections** (approved by Rakhitha): the seed data, the generated performance data (S4B) and every test fixture. The only exception is a test that plants a bad row on purpose to prove it is rejected; such a test asserts exactly the planted rejections and no others |
+| **R1: The API contract must not change** | Every endpoint keeps the same request, response and error behaviour before, during and after the migration. **The only exceptions are the owner-approved intentional differences in section 9B (ID1 decimal places, ID2 payment order)**, each with a narrow rule in `allowed-differences.json` | Endpoint paths and HTTP methods; status codes, including today's 500 for unknown IDs and 200 `[]` for an unknown loan's payments; `Content-Type`; JSON field names, nesting, types and `null` handling (for example `"loans":null` in borrower lists); values and their formatting (`MM/dd/yyyy` dates, code labels, name and address composition); list order; the shape of error bodies | S0 golden files, recorded once and never re-recorded ([ADR-11](#adr-11)); the API regression harness run at every story and in every mode ([proposal section 7.3](architecture/00_MIGRATION_PROPOSAL.md#73-api-regression-harness)); the parallel-run comparison in migration mode ([proposal section 4.8](architecture/00_MIGRATION_PROPOSAL.md#48-service-abstraction-implementation-selection-and-parallel-run)). Controllers and DTOs are not changed, apart from the injected type in S0B |
+| **R2: Legacy logic must not change; the plumbing around it may** | The legacy business logic keeps running exactly as it does today, as the reference and as the rollback target. Supporting changes **around** it are allowed when the migration needs them or they improve the architecture, as long as the legacy path still matches the golden files on the final code | **Frozen (no logic edits; moved to `legacy.*` in S0B):** `LoanService` (its conversion helpers, lookups and error throwing); the `Legacy*` entities and repositories; [`schema-legacy.sql`](../src/main/resources/schema-legacy.sql) and [`data-legacy.sql`](../src/main/resources/data-legacy.sql). The legacy data is only read, never written. **Plumbing (may change, must stay transparent):** the [`LoanOperations`](../src/main/java/com/workshop/loanservice/service/LoanOperations.java) interface, [`LegacyLoanServiceAdapter`](../src/main/java/com/workshop/loanservice/legacy/service/LegacyLoanServiceAdapter.java), the injected type in the controllers, and the data source, EntityManagerFactory and transaction manager configuration | **1. Frozen files:** [`LegacyCodeIntegrityTest`](../src/test/java/com/workshop/loanservice/integrity/LegacyCodeIntegrityTest.java) compares each frozen file with its `main` version after removing **only** the `package` and `import` lines and `@Deprecated`; everything else must be identical (SHA-256 of the normalized text, manifest recorded from `main` in S0). **2. Legacy path on the final code:** the golden regression runs in `mode=legacy` in every story and **again on the final code in S4 and S5**, after all plumbing is in, so it proves the plumbing broke nothing. **3. Supporting checks (cheap, kept):** [`LegacyAdapterDelegationTest`](../src/test/java/com/workshop/loanservice/legacy/service/LegacyAdapterDelegationTest.java) (pure pass-through) and [`LegacyPathWiringTest`](../src/test/java/com/workshop/loanservice/legacy/LegacyPathWiringTest.java) (adapter, the one `LoanService`, the legacy data source on the `LEGACY` schema). **Data:** read-only legacy transactions. The only planned changes to frozen files are the move into `legacy.*` in S0B and `@Deprecated` in S5. Neither changes logic, and the normalized comparison ignores exactly those lines |
+| **R3: Go-live requires zero discrepancy logs** | Cutover to modern (S3B stage 3 onward, and `mode=modern`) is allowed only if the tests pass with **zero `MIGRATION_DISCREPANCY` error logs** | Every legacy vs modern difference that [`MigrationLoanService`](../src/main/java/com/workshop/loanservice/migration/parallelrun/MigrationLoanService.java) finds, **except the approved ID1 and ID2 differences** ([proposal section 9B](architecture/00_MIGRATION_PROPOSAL.md#9b-approved-intentional-differences)), which are counted separately as `approvedDifferences` and logged at `INFO`. That covers: a different value, field, type, order or `null`, and a different outcome (one side throws, or the two throw different exceptions) | [`DiscrepancyGateIT`](../src/test/java/com/workshop/loanservice/migration/parallelrun/DiscrepancyGateIT.java) runs the full golden regression in `mode=migration` with `BOTH_RETURN_LEGACY` and `BOTH_RETURN_MODERN`. It forces `discrepancy-check.enabled=true`, captures the logger with Logback's `ListAppender` (already on the classpath), and fails on any event. During a manual parallel run, `grep -c MIGRATION_DISCREPANCY logs/loan-service.log` must be 0 and the `mismatches` and `errors` metrics must be 0. Turning the checks off (for example in the `perf` profile) never makes the gate pass, because the gate test turns them on itself |
+| **R4: Go-live requires a flawless migration on the data being migrated** | No go-live until a `--migrate` run on the data that will actually be migrated finishes with **no errors**. A clean run on the provided seed data certifies the migration **only for that data**. For production, the same gate must be met on production data: first on rehearsal copies, then on the real cut-over run | "No errors" means exit code 0, zero `REJECTED`, `CHILD_OF_REJECTED` and `DUPLICATE_SKIPPED` lines, all of I1 to I11 and DQ1 passing, and every other change-log line (`ID_GENERATED`, `BLANK_TO_NULL`, `TRIMMED`, `KEPT_AS_STORED`) reviewed and accepted. On the seed data there must be no change-log lines at all apart from the summary counts | [`CleanMigrationGateIT`](../src/test/java/com/workshop/loanservice/migration/utility/CleanMigrationGateIT.java) (S2) runs `--migrate` on the unmodified seed data and fails on any of the above. For production, the documented rehearsal procedure (S6, step 0) must be followed, with its evidence archived. Any error in the real cut-over run means restore from the backup and no go-live. Open production blockers (KL8 SSN encryption; KL9 dropped data that cannot be recreated) must be closed before the first production rehearsal Rejection policy (approved by Rakhitha): a rejected **non-operational** record is acceptable only with an approved reason category: `DUPLICATE` (a copy of a migrated record), `INCOMPLETE_INACTIVE` (incomplete, and the customer no longer exists), or `OBSOLETE` (too old, or too corrupt to correct or make sense of). Each is listed by key, category and approver in the report and change log; its records then no longer appear in the API, which is documented. Any rejected **operational** record blocks go-live: a loan with status `ACT`, `DFT` or `FRB`, its borrower and product, and its payments. **All test data must migrate with zero rejections** (approved by Rakhitha): the seed data, the generated performance data (S4B) and every test fixture. The only exception is a test that plants a bad row on purpose to prove it is rejected; such a test asserts exactly the planted rejections and no others |
 
 **Why R2 allows plumbing changes, and how they are verified.** Running two data sources side by side and choosing an implementation at startup can't be done without some plumbing: the interface, the adapter, and our own data source and transaction configuration. The interface also improves the design, because controllers depend on an abstraction rather than a concrete class. So R2 freezes the **logic**, not the wiring, and proves the wiring by results:
 1. **The logic is unchanged:** the frozen files are identical to `main` apart from their `package` and `import` lines and `@Deprecated` (normalized hash test).
@@ -44,9 +78,9 @@ Every design decision, story and review in this document must follow these rules
 | Concern | Today's data (seed) | Future data (anything not in the seed) |
 |---|---|---|
 | Legacy path still behaves the same | Golden regression in `mode=legacy` on the final code | — (legacy logic is frozen, so it behaves as before on any data) |
-| Modern gives the same answers as legacy | Golden regression in `migration` and `modern` modes | `MigrationLoanService` in a `BOTH_*` route compares every live request at DTO level (section 4.8) |
-| Differences are visible and block go-live | `DiscrepancyGateIT` (R3) | `MIGRATION_DISCREPANCY` error logs and the `mismatches` metric during the parallel run (R3) |
-| Migration is flawless (R4) | `CleanMigrationGateIT` on the seed data | Rehearsal `--migrate` runs on copies of production data, repeated until clean, then a clean real cut-over run (S6, step 0) |
+| Modern gives the same answers as legacy | Golden regression in `migration` and `modern` modes | [`MigrationLoanService`](../src/main/java/com/workshop/loanservice/migration/parallelrun/MigrationLoanService.java) in a `BOTH_*` route compares every live request at DTO level ([proposal section 4.8](architecture/00_MIGRATION_PROPOSAL.md#48-service-abstraction-implementation-selection-and-parallel-run)) |
+| Differences are visible and block go-live | [`DiscrepancyGateIT`](../src/test/java/com/workshop/loanservice/migration/parallelrun/DiscrepancyGateIT.java) (R3) | `MIGRATION_DISCREPANCY` error logs and the `mismatches` metric during the parallel run (R3) |
+| Migration is flawless (R4) | [`CleanMigrationGateIT`](../src/test/java/com/workshop/loanservice/migration/utility/CleanMigrationGateIT.java) on the seed data | Rehearsal `--migrate` runs on copies of production data, repeated until clean, then a clean real cut-over run (S6, step 0) |
 | Data integrity after migration | Migration validation against the expected-data file | Integrity checks I1 to I11 and DQ1 on demand from the admin page, and the generated benchmark data (S4B) |
 
 The golden files only cover the seed data. The parallel run in migration mode re-checks the result on whatever data arrives later, so the protection keeps working after the tests have run.
@@ -55,13 +89,15 @@ The golden files only cover the seed data. The parallel run in migration mode re
 
 ## 3. Assumptions (copied)
 
+Source: [proposal section 1B](architecture/00_MIGRATION_PROPOSAL.md#1b-assumptions).
+
 Assumptions are decisions the task text leaves open. Each one quotes its evidence and says how to reverse it. S5 copies this section word for word into `docs/DATA_SOURCE_MIGRATION_NOTES.md`, under "Assumptions".
 
 #### AS1: legacy and modern live in one database, in two schemas, reached through two data sources
 
 **Assumption.** The legacy tables and the modern tables are in **one H2 database (`loandb`)**, in separate schemas `LEGACY` and `MODERN`. The application reaches them through **two Spring data sources**, one per schema.
 
-**What the task text says** (`docs/MIGRATION_TASKS.md`, quoted exactly):
+**What the task text says** ([`docs/MIGRATION_TASKS.md`](MIGRATION_TASKS.md), quoted exactly):
 
 | Where | Text | What it implies |
 |---|---|---|
@@ -85,7 +121,7 @@ Assumptions are decisions the task text leaves open. Each one quotes its evidenc
 | One database, one data source | **Not met** | Plain joins | Fails Task 1 |
 | **One database, two schemas, two data sources (chosen)** | Met | Plain cross-schema joins | — |
 
-**Consequences** (section 4.3):
+**Consequences** ([proposal section 4.3](architecture/00_MIGRATION_PROPOSAL.md#43-two-data-sources-one-database-task-1)):
 - Two data sources, each with its own connection pool, `EntityManagerFactory`, transaction manager, entity packages and `hibernate.default_schema`.
 - The legacy SQL files stay unchanged: the `LEGACY` data source sets its schema in the URL, so the unprefixed table names land in `LEGACY`.
 - Cross-schema SQL appears only in `sql/reconciliation.sql` and `docs/reconciliation-compare.sql`. The services and controllers never use it.
@@ -93,30 +129,32 @@ Assumptions are decisions the task text leaves open. Each one quotes its evidenc
   - read-only transactions;
   - backups and restores cover the `MODERN` schema only;
   - integrity check I8 and startup check 3 compare `LEGACY` with the S0 baseline.
-- Test contexts share one generated database name across both data sources (section 7.7).
+- Test contexts share one generated database name across both data sources ([proposal section 7.7](architecture/00_MIGRATION_PROPOSAL.md#77-test-isolation)).
 
-**Limitation.** In a real production migration, the legacy warehouse and the new database are often on different servers. Then the comparison SQL needs a database link (or the Java comparison that `MigrationReconciliation` already supports), and backups are taken per server.
+**Limitation.** In a real production migration, the legacy warehouse and the new database are often on different servers. Then the comparison SQL needs a database link (or the Java comparison that [`MigrationReconciliation`](../src/main/java/com/workshop/loanservice/migration/utility/MigrationReconciliation.java) already supports), and backups are taken per server.
 
 **How to reverse it.** Only configuration and SQL change: point the two URLs at two databases, and replace the cross-schema joins in `reconciliation-compare.sql` with `CREATE LINKED TABLE`. Entities, repositories, services, the migration code and the tests stay the same.
 
-**Status.** Approved by the reviewer (Rakhitha). Recorded as ADR-19.
+**Status.** Approved by the reviewer (Rakhitha). Recorded as [ADR-19](#adr-19).
 
 ## 4. Decisions
 
 ### 4.1 Technology decisions (copied)
 
+Source: [proposal section 1C](architecture/00_MIGRATION_PROPOSAL.md#1c-technology-decisions).
+
 Decisions where we add something the project doesn't have today. Each one gives the evidence, the reasoning, the alternatives, the consequences and how to reverse it. S5 copies this section word for word into `docs/DATA_SOURCE_MIGRATION_NOTES.md`, under "Decisions".
 
 #### TD1: Flyway versions the `MODERN` schema; the data migration stays a separate Java utility
 
-**Evidence.** The project has no schema-migration tool today: `pom.xml` has only `spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `h2` and `spring-boot-starter-test`, and the schema comes from `spring.sql.init` scripts. Nothing in `docs/MIGRATION_TASKS.md` or the README rules out a new tool. Task 1 asks to "Review `data/modern-schema/modern_tables.sql`" and build on the modern schema, but doesn't say how the schema is created.
+**Evidence.** The project has no schema-migration tool today: [`pom.xml`](../pom.xml) has only `spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `h2` and `spring-boot-starter-test`, and the schema comes from `spring.sql.init` scripts. Nothing in [`docs/MIGRATION_TASKS.md`](MIGRATION_TASKS.md) or the README rules out a new tool. Task 1 asks to "Review [`data/modern-schema/modern_tables.sql`](../data/modern-schema/modern_tables.sql)" and build on the modern schema, but doesn't say how the schema is created.
 
 **Decision.**
 - Add `org.flywaydb:flyway-core`, with the version managed by the Spring Boot 3.2.3 parent.
-- `src/main/resources/db/migration/V1__create_modern_tables.sql` holds `modern_tables.sql` plus the approved changes (M1 `payment_id` and M3 CHECK constraints, DV5).
+- [`src/main/resources/db/migration/V1__create_modern_tables.sql`](../src/main/resources/db/migration/V1__create_modern_tables.sql) holds [`modern_tables.sql`](../data/modern-schema/modern_tables.sql) plus the approved changes (M1 `payment_id` and M3 CHECK constraints, DV5).
 - Spring Boot runs Flyway on the `@Primary` data source (`MODERN`) at start-up, **in every mode, including `legacy`**, before Hibernate checks the tables. In `legacy` mode it only creates the empty `MODERN` tables. Settings: `spring.flyway.schemas=MODERN`, `default-schema=MODERN`, `clean-disabled=true`.
-- `LEGACY` stays as it is: the unchanged `schema-legacy.sql` and `data-legacy.sql` run through their own initializer while `LEGACY` is empty. Flyway never touches it.
-- The data migration stays the Java `--migrate` utility (ADR-09). Flyway changes the schema; the utility moves the data once.
+- `LEGACY` stays as it is: the unchanged [`schema-legacy.sql`](../src/main/resources/schema-legacy.sql) and [`data-legacy.sql`](../src/main/resources/data-legacy.sql) run through their own initializer while `LEGACY` is empty. Flyway never touches it.
+- The data migration stays the Java `--migrate` utility ([ADR-09](#adr-09)). Flyway changes the schema; the utility moves the data once.
 
 **Reasoning.**
 - **This is an architectural modernisation.** After cut-over the modern schema is the system of record and will change. Versioned, checksummed schema changes are the standard way to do that in Spring Boot.
@@ -128,7 +166,7 @@ Decisions where we add something the project doesn't have today. Each one gives 
 | Option | Why not |
 |---|---|
 | Plain `schema.sql` with a run-once initializer | Custom code; no versioning, so later table changes have no safe path |
-| Flyway Java migration that also copies the data | Runs inside server start-up (against ADR-09), and can't produce the backup, report, change log and exit code cleanly |
+| Flyway Java migration that also copies the data | Runs inside server start-up (against [ADR-09](#adr-09)), and can't produce the backup, report, change log and exit code cleanly |
 | Flyway for `LEGACY` too | Changes how legacy is created, which R2 forbids; legacy is frozen and only read |
 
 **Rules that keep Flyway and the utility from conflicting.**
@@ -136,27 +174,27 @@ Decisions where we add something the project doesn't have today. Each one gives 
 |---|---|
 | A later `V2` changes columns and breaks the utility's inserts | The utility reads `flyway_schema_history` and runs only when the schema version is exactly the one it was written for (`V1`). Otherwise it stops with exit code 1. The data migration happens at cut-over, before any `V2` |
 | Someone edits `V1` after it has run | Flyway's checksum check (`validate-on-migrate`, on by default) fails start-up. Applied files are never edited; every change is a new file |
-| A restore leaves data and schema version out of step | `flyway_schema_history` lives in `MODERN`, so a `MODERN` backup and restore (section 4.7) carry them together |
+| A restore leaves data and schema version out of step | `flyway_schema_history` lives in `MODERN`, so a `MODERN` backup and restore ([proposal section 4.7](architecture/00_MIGRATION_PROPOSAL.md#47-data-backup-and-rollback)) carry them together |
 | A later migration rebuilds `payments` | It must restart the identity above the highest `id`, as the utility does after migrating |
 | `flyway clean` wipes `MODERN` | `spring.flyway.clean-disabled=true` |
 | Server and utility start Flyway at the same time | Flyway locks its history table; the second one finds nothing to apply |
-| Legacy mode on a never-migrated database | Flyway only creates the empty `MODERN` tables; `mode=legacy` never reads them (`LegacyModeWithoutMigrationTest`) |
+| Legacy mode on a never-migrated database | Flyway only creates the empty `MODERN` tables; `mode=legacy` never reads them ([`LegacyModeWithoutMigrationTest`](../src/test/java/com/workshop/loanservice/LegacyModeWithoutMigrationTest.java)) |
 
 **Tests (S1, S2).**
 - `FlywaySchemaTest`: on a fresh database, `MODERN` is at version 1, Hibernate `validate` passes, and `LEGACY` has no Flyway history table and is unchanged.
-- `SchemaConformanceTest`: `V1` equals `modern_tables.sql` apart from the approved changes.
+- [`SchemaConformanceTest`](../src/test/java/com/workshop/loanservice/persistence/SchemaConformanceTest.java): `V1` equals [`modern_tables.sql`](../data/modern-schema/modern_tables.sql) apart from the approved changes.
 - `MigrationSchemaVersionTest`: with an extra test-only `V2` applied, `--migrate` refuses to run and exits with 1.
 - That Flyway runs before Hibernate's check, with our own factory beans, is confirmed by a test rather than assumed.
 
-**Consequences.** No `schema.sql` is created. `data/modern-schema/modern_tables.sql` stays as the target documentation and is kept equal to `V1`. Later schema changes after cut-over are added as `V2…` files and reviewed like code.
+**Consequences.** No `schema.sql` is created. [`data/modern-schema/modern_tables.sql`](../data/modern-schema/modern_tables.sql) stays as the target documentation and is kept equal to `V1`. Later schema changes after cut-over are added as `V2…` files and reviewed like code.
 
-**How to reverse it.** Remove the dependency and the `spring.flyway.*` settings, rename `V1__create_modern_tables.sql` to `schema.sql`, and run it with a modern `DataSourceScriptDatabaseInitializer`. Entities, services and the migration utility (apart from its version check) don't change.
+**How to reverse it.** Remove the dependency and the `spring.flyway.*` settings, rename [`V1__create_modern_tables.sql`](../src/main/resources/db/migration/V1__create_modern_tables.sql) to `schema.sql`, and run it with a modern `DataSourceScriptDatabaseInitializer`. Entities, services and the migration utility (apart from its version check) don't change.
 
-**Status.** Approved by the reviewer (Rakhitha), including running in every mode (open question 14). Recorded as ADR-20.
+**Status.** Approved by the reviewer (Rakhitha), including running in every mode (open question 14). Recorded as [ADR-20](#adr-20).
 
 ### 4.2 Architecture decisions (ADR-01 to ADR-20)
 
-Each entry is the decision, the alternatives considered and the reasoning, from proposal section 6.
+Each entry is the decision, the alternatives considered and the reasoning, from [proposal section 6](architecture/00_MIGRATION_PROPOSAL.md#6-important-architectural-decisions-and-trade-offs).
 
 ### ADR-01
 
@@ -168,7 +206,7 @@ Each entry is the decision, the alternatives considered and the reasoning, from 
 
 ### ADR-02
 
-**Decision.** **Superseded by ADR-18.** The earlier choice was to add modern code in new sibling packages (`modern.*`) and leave legacy files in place
+**Decision.** **Superseded by [ADR-18](#adr-18).** The earlier choice was to add modern code in new sibling packages (`modern.*`) and leave legacy files in place
 
 **Alternatives considered.** —
 
@@ -176,11 +214,11 @@ Each entry is the decision, the alternatives considered and the reasoning, from 
 
 ### ADR-03
 
-**Decision.** **Migration reads and writes with `JdbcTemplate`** (batched), with the conversion rules in plain Java (`LegacyValueParser`, `LegacyCodeMapper`, `PaymentIdAssigner`); entities and repositories serve the application only
+**Decision.** **Migration reads and writes with `JdbcTemplate`** (batched), with the conversion rules in plain Java ([`LegacyValueParser`](../src/main/java/com/workshop/loanservice/migration/utility/LegacyValueParser.java), [`LegacyCodeMapper`](../src/main/java/com/workshop/loanservice/migration/utility/LegacyCodeMapper.java), [`PaymentIdAssigner`](../src/main/java/com/workshop/loanservice/migration/utility/PaymentIdAssigner.java)); entities and repositories serve the application only
 
 **Alternatives considered.** (a) JPA repositories for reads and writes; (b) SQL `INSERT … SELECT` script; (c) Flyway
 
-**Why.** JPA can't set an explicit value on a generated `id` (needed for DV2), and loading large volumes of payments (production data) as entities is slow. The rules stay unit-testable Java. Matches the repository name "jdbc-normalization". Flyway would add a library the workshop doesn't ask for. Cost: the SQL column lists are maintained by hand, and `SchemaConformanceTest` and `MappingCoverageTest` guard them
+**Why.** JPA can't set an explicit value on a generated `id` (needed for DV2), and loading large volumes of payments (production data) as entities is slow. The rules stay unit-testable Java. Matches the repository name "jdbc-normalization". Flyway would add a library the workshop doesn't ask for. Cost: the SQL column lists are maintained by hand, and [`SchemaConformanceTest`](../src/test/java/com/workshop/loanservice/persistence/SchemaConformanceTest.java) and `MappingCoverageTest` guard them
 
 ### ADR-04
 
@@ -196,19 +234,19 @@ Each entry is the decision, the alternatives considered and the reasoning, from 
 
 **Alternatives considered.** Return the surrogate `id` as `paymentId`
 
-**Why.** The API returns `paymentId:"PMT-2025120003"`. The target DDL has no column for it, but `column_mappings.md` allows "legacy ID stored if needed". Without the column the response would change. **This is the only change to the target DDL (approved, DV1).** Deriving `id` keeps the old and new keys visibly linked; the change log records every row where that isn't possible (DV2).
+**Why.** The API returns `paymentId:"PMT-2025120003"`. The target DDL has no column for it, but [`column_mappings.md`](../data/mappings/column_mappings.md) allows "legacy ID stored if needed". Without the column the response would change. **This is the only change to the target DDL (approved, DV1).** Deriving `id` keeps the old and new keys visibly linked; the change log records every row where that isn't possible (DV2).
 
 ### ADR-06
 
 **Decision.** Store **`property_type` as the label the API shows today** (`"Single Family Residence"`, `"Condominium"`, `"Multi-Family Residence"`, `"Townhouse"`; all fit in `VARCHAR(30)`)
 
-**Alternatives considered.** Store `column_mappings.md`'s shorter `"Single Family"` and map it again in the service
+**Alternatives considered.** Store [`column_mappings.md`](../data/mappings/column_mappings.md)'s shorter `"Single Family"` and map it again in the service
 
 **Why.** The mapping doc says "SFR→Single Family, … etc.", but the API returns "Single Family Residence". Storing the API label keeps the response identical with no second mapping table. **Needs review approval.** Approved by the reviewer (Rakhitha) as DV4. Not the ideal design: a future improvement is to store a code and look up the label in code (KL7)
 
 ### ADR-07
 
-**Decision.** **Return typed values as they are: amounts at their column scale (ID1) and payments sorted by the real date (ID2)**, as owner-approved intentional differences (section 9B)
+**Decision.** **Return typed values as they are: amounts at their column scale (ID1) and payments sorted by the real date (ID2)**, as owner-approved intentional differences ([proposal section 9B](architecture/00_MIGRATION_PROPOSAL.md#9b-approved-intentional-differences))
 
 **Alternatives considered.** (a) Reproduce the legacy presentation: `originalAmount` at scale 0 and the text sort order, which keeps the bytes identical but keeps a defect and adds special rules; (b) `stripTrailingZeros()` on every amount, which would turn `142567.90` into `142567.9`
 
@@ -236,7 +274,7 @@ Each entry is the decision, the alternatives considered and the reasoning, from 
 
 **Alternatives considered.** JSONAssert only
 
-**Why.** Both are on the test classpath already (Jackson ships with Spring Web, JSONAssert with `spring-boot-starter-test`). JSONAssert compares numbers by value, which would hide scale changes. We want to *see* them and classify them (section 7.3).
+**Why.** Both are on the test classpath already (Jackson ships with Spring Web, JSONAssert with `spring-boot-starter-test`). JSONAssert compares numbers by value, which would hide scale changes. We want to *see* them and classify them ([proposal section 7.3](architecture/00_MIGRATION_PROPOSAL.md#73-api-regression-harness)).
 
 ### ADR-11
 
@@ -248,7 +286,7 @@ Each entry is the decision, the alternatives considered and the reasoning, from 
 
 ### ADR-12
 
-**Decision.** **No new dependencies, except Flyway (ADR-20, approved).** Use JUnit 5, Spring Boot Test, `TestRestTemplate`, Jackson and Surefire, which the project already has
+**Decision.** **No new dependencies, except Flyway ([ADR-20](#adr-20), approved).** Use JUnit 5, Spring Boot Test, `TestRestTemplate`, Jackson and Surefire, which the project already has
 
 **Alternatives considered.** Testcontainers, REST Assured, JMH
 
@@ -264,17 +302,17 @@ Each entry is the decision, the alternatives considered and the reasoning, from 
 
 ### ADR-14
 
-**Decision.** **Put the abstraction at service level: a `LoanOperations` interface with legacy, modern and migration implementations.** The original `LoanService` is frozen and reached through a delegating adapter
+**Decision.** **Put the abstraction at service level: a [`LoanOperations`](../src/main/java/com/workshop/loanservice/service/LoanOperations.java) interface with legacy, modern and migration implementations.** The original `LoanService` is frozen and reached through a delegating adapter
 
 **Alternatives considered.** (a) An `AbstractLoanService` base class; (b) `LoanService implements LoanOperations` (a one-line change); (c) an `ILoanService` name; (d) a data-access gateway under the service (the previous draft)
 
-**Why.** Keeps the legacy logic unchanged, so the S0 baseline stays valid and `mode=legacy` is a trustworthy rollback (Rakhitha's proposal). An interface beats an abstract class here: there is no shared state or code, and extending a base class would force a change to `LoanService`. The adapter beats (b) because the legacy file stays identical apart from its package line (ADR-18), and the integrity test proves it. `LoanOperations` follows the Java and Spring naming style (`JdbcOperations`), where an `I` prefix isn't used. (d) would rewrite the internals of `LoanService`. Cost: conversion rules now exist twice, legacy in `LoanService` and modern in `service.LoanService`. The golden files and the parallel run check that the two match.
+**Why.** Keeps the legacy logic unchanged, so the S0 baseline stays valid and `mode=legacy` is a trustworthy rollback (Rakhitha's proposal). An interface beats an abstract class here: there is no shared state or code, and extending a base class would force a change to `LoanService`. The adapter beats (b) because the legacy file stays identical apart from its package line ([ADR-18](#adr-18)), and the integrity test proves it. [`LoanOperations`](../src/main/java/com/workshop/loanservice/service/LoanOperations.java) follows the Java and Spring naming style (`JdbcOperations`), where an `I` prefix isn't used. (d) would rewrite the internals of `LoanService`. Cost: conversion rules now exist twice, legacy in `LoanService` and modern in `service.LoanService`. The golden files and the parallel run check that the two match.
 
 ### ADR-15
 
-**Decision.** **The implementation is chosen at startup by `app.loan-service.mode`. In `migration` mode the route is a single enum, `MigrationRoute` (`LEGACY_ONLY`, `MODERN_ONLY`, `BOTH_RETURN_LEGACY`, `BOTH_RETURN_MODERN`), set in `application.properties` and changeable at runtime** through `MigrationAdminController` (registered only in that mode, off by default). Each request reads the route once. Calls run one after the other on the request thread
+**Decision.** **The implementation is chosen at startup by `app.loan-service.mode`. In `migration` mode the route is a single enum, [`MigrationRoute`](../src/main/java/com/workshop/loanservice/migration/parallelrun/MigrationRoute.java) (`LEGACY_ONLY`, `MODERN_ONLY`, `BOTH_RETURN_LEGACY`, `BOTH_RETURN_MODERN`), set in [`application.properties`](../src/main/resources/application.properties) and changeable at runtime** through [`MigrationAdminController`](../src/main/java/com/workshop/loanservice/migration/admin/MigrationAdminController.java) (registered only in that mode, off by default). Each request reads the route once. Calls run one after the other on the request thread
 
-**Alternatives considered.** (a) Three independent toggles, which allow inconsistent combinations that must be validated; (b) read the route only at startup, which doesn't meet the bonus requirement to switch at runtime; (c) make `MigrationLoanService` the only bean in every mode, which takes away the clean `mode=modern` class choice; (d) Actuator `/refresh` with Spring Cloud, which adds libraries; (e) a JMX MBean, which is harder to demo and automate
+**Alternatives considered.** (a) Three independent toggles, which allow inconsistent combinations that must be validated; (b) read the route only at startup, which doesn't meet the bonus requirement to switch at runtime; (c) make [`MigrationLoanService`](../src/main/java/com/workshop/loanservice/migration/parallelrun/MigrationLoanService.java) the only bean in every mode, which takes away the clean `mode=modern` class choice; (d) Actuator `/refresh` with Spring Cloud, which adds libraries; (e) a JMX MBean, which is harder to demo and automate
 
 **Why.** Rakhitha's design. Four named routes make invalid states impossible, in the properties file and through the controller, and they read like the cutover plan. The class choice stays a simple, auditable property, and runtime switching exists only where it's needed. No new libraries. Cost: after the final switch to `mode=modern`, rollback needs a restart. You can stay in migration mode on `MODERN_ONLY` until you're confident
 
@@ -290,7 +328,7 @@ Each entry is the decision, the alternatives considered and the reasoning, from 
 
 **Decision.** **Benchmark on a generated, seeded dataset: legacy-format rows only, moved to modern by the same migration code, three schema variants, test-only, run on demand and only after all accuracy tests pass**
 
-**Alternatives considered.** (a) Benchmark on the seed data, which is too small to measure anything; (b) generate the legacy and modern data separately, which risks different data on each side; (c) JMH, which adds a library (ADR-12)
+**Alternatives considered.** (a) Benchmark on the seed data, which is too small to measure anything; (b) generate the legacy and modern data separately, which risks different data on each side; (c) JMH, which adds a library ([ADR-12](#adr-12))
 
 **Why.** Both sides hold the same data, the migration is tested at scale, and V2 separates the index effect from the type effect, so the result is honest. Cost: the numbers depend on the machine and on in-memory H2, so the comparison is relative, not a production capacity figure
 
@@ -300,7 +338,7 @@ Each entry is the decision, the alternatives considered and the reasoning, from 
 
 **Alternatives considered.** (a) New code in a `modern` package, legacy left in place (the previous draft); (b) rename the new class (`DefaultLoanService`, `ModernLoanService`)
 
-**Why.** The final code has no transition names, and Task 3's "update `LoanService.java`" is met literally. Cost: the move changes the `package` and `import` lines of frozen files, so the byte-level hash check becomes a normalized comparison with `main` (`LegacyCodeIntegrityTest`). The golden replay in `mode=legacy` straight after the move proves it is transparent. Two classes share the simple name `LoanService`; the new one has no `@Service` and is created as a named `@Bean`, and other code uses `LoanOperations`
+**Why.** The final code has no transition names, and Task 3's "update `LoanService.java`" is met literally. Cost: the move changes the `package` and `import` lines of frozen files, so the byte-level hash check becomes a normalized comparison with `main` ([`LegacyCodeIntegrityTest`](../src/test/java/com/workshop/loanservice/integrity/LegacyCodeIntegrityTest.java)). The golden replay in `mode=legacy` straight after the move proves it is transparent. Two classes share the simple name `LoanService`; the new one has no `@Service` and is created as a named `@Bean`, and other code uses [`LoanOperations`](../src/main/java/com/workshop/loanservice/service/LoanOperations.java)
 
 ### ADR-19
 
@@ -316,7 +354,7 @@ Each entry is the decision, the alternatives considered and the reasoning, from 
 
 **Alternatives considered.** (a) Plain `schema.sql` with our own run-once initializer. (b) Flyway Java migration that also copies the data. (c) Flyway for both schemas
 
-**Why.** (a) is custom code that does Flyway's job without versioning. (b) would migrate inside server start-up, against ADR-09. (c) would change how legacy is created (R2). Approved by the reviewer (Rakhitha)
+**Why.** (a) is custom code that does Flyway's job without versioning. (b) would migrate inside server start-up, against [ADR-09](#adr-09). (c) would change how legacy is created (R2). Approved by the reviewer (Rakhitha)
 
 ### 4.3 Decisions made during implementation
 
@@ -331,36 +369,40 @@ Each entry is the decision, the alternatives considered and the reasoning, from 
 
 ## 5. Mapping rules (C1 to C16, from proposal section 3.5)
 
+Source: [proposal section 3.5](architecture/00_MIGRATION_PROPOSAL.md#35-conformance-with-the-source-specifications).
+
 | # | Source | What it says | How the plan applies it | Checked by |
 |---|---|---|---|---|
-| C1 | Mapping: common patterns 1 and 2 | Parse `MM/DD/YYYY` into `DATE` / `TIMESTAMP`; remove commas and parse into `DECIMAL` | `LegacyValueParser` (strict `MM/dd/uuuu`). A value that doesn't fit the column's precision and scale is rejected | Parser unit tests, expected-rows file |
+| C1 | Mapping: common patterns 1 and 2 | Parse `MM/DD/YYYY` into `DATE` / `TIMESTAMP`; remove commas and parse into `DECIMAL` | [`LegacyValueParser`](../src/main/java/com/workshop/loanservice/migration/utility/LegacyValueParser.java) (strict `MM/dd/uuuu`). A value that doesn't fit the column's precision and scale is rejected | Parser unit tests, expected-rows file |
 | C2 | Mapping: `*_CRET_DT`, `*_UPDT_DT` into `TIMESTAMP` | A date-only string becomes a timestamp | Start of day (`00:00:00`), no time zone conversion. `updated_at` keeps the legacy value; there is no `@UpdateTimestamp` during migration | Expected-rows file |
-| C3 | Mapping: status expansions | `ACT→ACTIVE`, `INA→INACTIVE`; `ACT/CLO/DFT/FRB`; `REG/EXT/PRT/PRE`; `PST/REV/NSF/PND`; product `ACT→true`, `INA→false` | `LegacyCodeMapper` holds exactly these tables. Any other code is rejected (cutover gate D3) | Mapper unit tests (every code) |
-| C4 | Mapping: "Direct copy" for `PROD_TYP_CD`, `PROD_RT_TYP` | Not expanded | `LoanProduct.type` and `rateType` are plain `String` (section 3.3). `rate_type` gets a CHECK constraint (`FIXED`, `VARIABLE`; DV5), and the migration rejects any other value before insert; `type` stays unconstrained because the legacy comment says "etc." | Expected-rows file |
-| C5 | Mapping: `PROP_TYP_CD` "SFR→Single Family, CND→Condominium, **etc.**" | Incomplete: `TWN` and `MFR` aren't defined | **M2 / ADR-06** decides the stored label | Approved (DV4) |
-| C6 | Mapping: `PMT_SEQ_NBR → id` "legacy ID stored if needed" | The document allows keeping the legacy ID | **M1 / ADR-05 / DV1, DV2**: `payments.payment_id` keeps the value; `id` takes its number where possible | Schema conformance test |
+| C3 | Mapping: status expansions | `ACT→ACTIVE`, `INA→INACTIVE`; `ACT/CLO/DFT/FRB`; `REG/EXT/PRT/PRE`; `PST/REV/NSF/PND`; product `ACT→true`, `INA→false` | [`LegacyCodeMapper`](../src/main/java/com/workshop/loanservice/migration/utility/LegacyCodeMapper.java) holds exactly these tables. Any other code is rejected (cutover gate D3) | Mapper unit tests (every code) |
+| C4 | Mapping: "Direct copy" for `PROD_TYP_CD`, `PROD_RT_TYP` | Not expanded | `LoanProduct.type` and `rateType` are plain `String` ([proposal section 3.3](architecture/00_MIGRATION_PROPOSAL.md#33-jpa-mapping-decisions)). `rate_type` gets a CHECK constraint (`FIXED`, `VARIABLE`; DV5), and the migration rejects any other value before insert; `type` stays unconstrained because the legacy comment says "etc." | Expected-rows file |
+| C5 | Mapping: `PROP_TYP_CD` "SFR→Single Family, CND→Condominium, **etc.**" | Incomplete: `TWN` and `MFR` aren't defined | **M2 / [ADR-06](#adr-06)** decides the stored label | Approved (DV4) |
+| C6 | Mapping: `PMT_SEQ_NBR → id` "legacy ID stored if needed" | The document allows keeping the legacy ID | **M1 / [ADR-05](#adr-05) / DV1, DV2**: `payments.payment_id` keeps the value; `id` takes its number where possible | Schema conformance test |
 | C7 | Mapping: `BORR_SSN_ENCR` "Direct copy (re-encrypt recommended)" | Re-encryption is recommended, but the repo has no algorithm, key or format information | Copied **unchanged** into `ssn_hash`, so this PII is never lost (approved by Rakhitha). Re-encryption is not possible with what we have; it is **production blocker KL8**, to be closed before any production migration (R4) | Approved (KL8) |
-| C8 | Mapping: pattern 5, ID resolution | Look up `borrowers.id` by `external_id`, `loan_products.id` by `code`, `loan_accounts.id` by `account_number` | Lookup maps in parent-first order; a reference that can't be resolved means an orphan, which is rejected (section 4.4) | Migration tests |
+| C8 | Mapping: pattern 5, ID resolution | Look up `borrowers.id` by `external_id`, `loan_products.id` by `code`, `loan_accounts.id` by `account_number` | Lookup maps in parent-first order; a reference that can't be resolved means an orphan, which is rejected ([proposal section 4.4](architecture/00_MIGRATION_PROPOSAL.md#44-migration-task-2)) | Migration tests |
 | C9 | DDL: `NOT NULL` columns | For example `original_amount`, `origination_date`, `payments.type`, `payments.status`, `loan_products.rate_type` | A blank legacy value for a `NOT NULL` column rejects the row (gate D3). It is never replaced with a default | Edge-case tests (7.6) |
 | C10 | DDL: `DEFAULT` values | `status 'ACTIVE'`, `delinquency_days 0`, `escrow_balance 0`, `late_fee 0`, `is_active TRUE`, `created_at/updated_at CURRENT_TIMESTAMP` | The migration **writes every column explicitly** and doesn't rely on defaults. A blank optional value stays `null`, so the API shows the same `null` as legacy (R1). Defaults only apply to rows inserted later, outside the migration | Expected-rows file, R1 goldens |
 | C11 | DDL: `VARCHAR(n)` lengths and `UNIQUE` | For example `status VARCHAR(10)`, `external_id UNIQUE` | A value that is too long, or a duplicate natural key, rejects the row with a reason, so the batch never fails on a constraint | Edge-case tests |
 | C12 | DDL: 3 foreign keys | `loan_accounts → borrowers / loan_products`, `payments → loan_accounts` | `@ManyToOne(optional = false)` with `@JoinColumn` on the same columns | Hibernate `validate`, conformance test |
 | C13 | DDL: 6 indexes | `idx_borrowers_email`, `idx_borrowers_status`, `idx_loan_accounts_borrower`, `idx_loan_accounts_status`, `idx_payments_loan`, `idx_payments_date` | Copied into Flyway `db/migration/V1__create_modern_tables.sql` unchanged. `idx_payments_date` serves the payment sort by real date (ID2) | Conformance test (`INFORMATION_SCHEMA.INDEXES`) |
 | C14 | DDL header: "Enum-like status fields with **CHECK constraints**" | The header promises CHECK constraints, but the DDL defines **none** | **M3** adds them in Flyway V1 on the 5 closed value lists (DV5) | Approved (DV5) |
-| C15 | Mapping: text the API returns (found by the S4B benchmark) | The strict rules trimmed text and turned blanks into `NULL`. Legacy returns `''` and padded text exactly as stored, so the API changed: `email` and `employmentStatus` from `""` to `null`, a blank `propertyType` from `""` to `"Unknown"`. The seed data has no such values, so S0 to S4 could not see it | **Kept exactly as stored** (approved by Rakhitha, option A): no trim and no blank-to-`NULL` for `BORR_FST_NM`, `BORR_LST_NM`, `BORR_MID_INIT`, `BORR_CTY_NM`, `BORR_ST_CD`, `BORR_PH_NBR`, `BORR_EMAIL_ADDR`, `BORR_EMP_STAT`, `PROD_DESC_TXT`, `PROP_ADDR_LN1`, `PROP_CTY_NM`, `PROP_ST_CD`, `PROP_ZIP_CD`; a blank `PROP_TYP_CD` is stored as it is and every other value is still mapped (C5). Each blank or padded value gets a `KEPT_AS_STORED` change-log line so it can be reviewed and cleaned at source. D4 now compares the copied names exactly, so a padded master name stops the run. Columns the API does not return keep the C1 trim and blank-to-`NULL` rules | `NullableFieldContractIT` (S4B): every nullable legacy column, in turn, set to `NULL`, `''`, whitespace and (API text) padded text on every row; migrated; then all endpoints called on the legacy and the modern service and compared. Only ID1/ID2 may differ; a `NOT NULL` column must give exactly its `MISSING_REQUIRED` rejections and a KL9/D4 column must stop the run |
-| C16 | Mapping: natural keys and the references to them (Devin Review on S5) | The strict rules trimmed `BORR_ID`, `PROD_CD`, `LN_ACCT_NBR` and `PMT_SEQ_NBR` (logged `TRIMMED`), and treated keys that differ only by padding as duplicates. Legacy looks records up and joins them by the exact stored value, so a padded ID would answer differently in `mode=modern` | **Kept exactly as stored** (approved by Rakhitha, option B): keys and the references to them (`CDW_LN_ACCT.BORR_ID`, `CDW_LN_ACCT.PROD_CD`, `CDW_PMT_HIST.LN_ACCT_NBR`) are not trimmed; a padded value gets a `KEPT_AS_STORED` line. A padded key is its own record, as in legacy, not a duplicate. A reference that only matches its parent after trimming is an orphan and stops the run. A padded `PMT_SEQ_NBR` cannot derive its `id`, so it gets a logged `ID_GENERATED` | `NullableFieldContractIT` (S5): pads each table's keys with their references, migrates, and compares every endpoint on legacy and modern for the padded and the trimmed ID; padding only a reference must give exactly its `ORPHAN_*` rejections. `MigrationEdgeCaseIT`: `' B-10001'` migrates next to `B-10001` |
+| C15 | Mapping: text the API returns (found by the S4B benchmark) | The strict rules trimmed text and turned blanks into `NULL`. Legacy returns `''` and padded text exactly as stored, so the API changed: `email` and `employmentStatus` from `""` to `null`, a blank `propertyType` from `""` to `"Unknown"`. The seed data has no such values, so S0 to S4 could not see it | **Kept exactly as stored** (approved by Rakhitha, option A): no trim and no blank-to-`NULL` for `BORR_FST_NM`, `BORR_LST_NM`, `BORR_MID_INIT`, `BORR_CTY_NM`, `BORR_ST_CD`, `BORR_PH_NBR`, `BORR_EMAIL_ADDR`, `BORR_EMP_STAT`, `PROD_DESC_TXT`, `PROP_ADDR_LN1`, `PROP_CTY_NM`, `PROP_ST_CD`, `PROP_ZIP_CD`; a blank `PROP_TYP_CD` is stored as it is and every other value is still mapped (C5). Each blank or padded value gets a `KEPT_AS_STORED` change-log line so it can be reviewed and cleaned at source. D4 now compares the copied names exactly, so a padded master name stops the run. Columns the API does not return keep the C1 trim and blank-to-`NULL` rules | [`NullableFieldContractIT`](../src/test/java/com/workshop/loanservice/migration/utility/NullableFieldContractIT.java) (S4B): every nullable legacy column, in turn, set to `NULL`, `''`, whitespace and (API text) padded text on every row; migrated; then all endpoints called on the legacy and the modern service and compared. Only ID1/ID2 may differ; a `NOT NULL` column must give exactly its `MISSING_REQUIRED` rejections and a KL9/D4 column must stop the run |
+| C16 | Mapping: natural keys and the references to them (Devin Review on S5) | The strict rules trimmed `BORR_ID`, `PROD_CD`, `LN_ACCT_NBR` and `PMT_SEQ_NBR` (logged `TRIMMED`), and treated keys that differ only by padding as duplicates. Legacy looks records up and joins them by the exact stored value, so a padded ID would answer differently in `mode=modern` | **Kept exactly as stored** (approved by Rakhitha, option B): keys and the references to them (`CDW_LN_ACCT.BORR_ID`, `CDW_LN_ACCT.PROD_CD`, `CDW_PMT_HIST.LN_ACCT_NBR`) are not trimmed; a padded value gets a `KEPT_AS_STORED` line. A padded key is its own record, as in legacy, not a duplicate. A reference that only matches its parent after trimming is an orphan and stops the run. A padded `PMT_SEQ_NBR` cannot derive its `id`, so it gets a logged `ID_GENERATED` | [`NullableFieldContractIT`](../src/test/java/com/workshop/loanservice/migration/utility/NullableFieldContractIT.java) (S5): pads each table's keys with their references, migrates, and compares every endpoint on legacy and modern for the padded and the trimmed ID; padding only a reference must give exactly its `ORPHAN_*` rejections. [`MigrationEdgeCaseIT`](../src/test/java/com/workshop/loanservice/migration/utility/MigrationEdgeCaseIT.java): `' B-10001'` migrates next to `B-10001` |
 
 ## 6. Deviations from the requirements (DV1 to DV5, copied)
 
-These are places where the plan does something other than what `docs/MIGRATION_TASKS.md`, `data/modern-schema/modern_tables.sql` or `data/mappings/column_mappings.md` literally says. Each one is approved and justified. S5 copies this section into `docs/DATA_SOURCE_MIGRATION_NOTES.md`, under "Deviations from the requirements".
+Source: [proposal section 9C](architecture/00_MIGRATION_PROPOSAL.md#9c-deviations-from-the-requirements).
+
+These are places where the plan does something other than what [`docs/MIGRATION_TASKS.md`](MIGRATION_TASKS.md), [`data/modern-schema/modern_tables.sql`](../data/modern-schema/modern_tables.sql) or [`data/mappings/column_mappings.md`](../data/mappings/column_mappings.md) literally says. Each one is approved and justified. S5 copies this section into `docs/DATA_SOURCE_MIGRATION_NOTES.md`, under "Deviations from the requirements".
 
 | # | Requirement (as written) | What we do instead | Reasoning | Approved |
 |---|---|---|---|---|
-| DV1 | `modern_tables.sql` has no column for the legacy payment ID; `column_mappings.md`: `PMT_SEQ_NBR → id`, "Auto-generated; legacy ID stored if needed" | Add `payments.payment_id VARCHAR(20) NOT NULL UNIQUE` holding the exact legacy value; the API returns it as `paymentId`. `modern_tables.sql` is updated to match | The API returns `paymentId: "PMT-2025120003"` today (R1). The value has a text prefix, so it can't be stored in `id BIGINT`. Without a column it would be lost, and every payment ID in the API would change. The mapping's own wording ("legacy ID stored if needed") anticipates this. It also gives the migration a natural key for safe re-runs | Yes (owner) |
-| DV2 | `column_mappings.md`: `id` is "Auto-generated" | `id` = the number in `PMT_SEQ_NBR` (`PMT-2025120001` becomes `2025120001`) when that number is valid and not taken; otherwise a generated number. Every generated one is logged (`ID_GENERATED`) | It keeps the old and new keys visibly linked for support and reconciliation, without depending on it: `payment_id` stays the source of truth. The ID sequence is restarted above the highest ID after the run, so later rows are auto-generated as the mapping says | Yes (owner) |
-| DV3 | Task 3, step 1: "Update `LoanService.java` to use modern repositories instead of legacy repositories" | The original class is moved unchanged to `legacy.service.LoanService` (only `package`/`import` lines and `@Deprecated` change). A new `service.LoanService.java` uses the modern repositories | Editing the original would destroy the baseline we compare against and the rollback target (R2). The final `service/LoanService.java` reads the typed repositories, so the step's outcome is met. `LegacyCodeIntegrityTest` proves the original logic is unchanged | Yes (owner, ADR-18) |
-| DV4 (M2) | `column_mappings.md`: `PROP_TYP_CD` → `property_type`, "Expand: SFR→Single Family, CND→Condominium, etc." | Store the labels the API returns today: `SFR` → "Single Family Residence", `CND` → "Condominium", `MFR` → "Multi-Family Residence", `TWN` → "Townhouse"; an empty code is stored as `NULL` and shown as "Unknown", as today; unknown codes are rejected and logged | The mapping's "Single Family" would change `propertyType` for 3 of the 5 seed loans (breaks R1), or force a label-to-label conversion in the service (against Task 3). The mapping's "etc." leaves `MFR` and `TWN` undefined, so the legacy labels are the only source. Not the ideal design; see KL7 | Yes (Rakhitha) |
-| DV5 (M3) | `modern_tables.sql` header: "Enum-like status fields with CHECK constraints", but the DDL defines none | Flyway V1 adds CHECK constraints on the 5 columns with a closed value list (tables below). The 3 open-ended columns get none. The migration rejects an unknown code before insert (logged as `REJECTED`), so a CHECK violation never aborts a run | Does what the specification says it intends, and protects the data at database level too, not only through the Java enums: a later script, data fix or other client can't store an invalid value. The open-ended columns are left alone because the sources say "etc." or give no list, so a constraint would reject valid real data. The lists match the specification but **can't be proven complete for production data**: real loan systems often also have statuses such as paid off, charged off or foreclosure, or failed payments. None are invented here. The R4 production rehearsal reveals any other code. Adding a value means updating the enum, `LegacyCodeMapper`, the API label and a Flyway `V2` that changes the constraint | Yes (Rakhitha) |
+| DV1 | [`modern_tables.sql`](../data/modern-schema/modern_tables.sql) has no column for the legacy payment ID; [`column_mappings.md`](../data/mappings/column_mappings.md): `PMT_SEQ_NBR → id`, "Auto-generated; legacy ID stored if needed" | Add `payments.payment_id VARCHAR(20) NOT NULL UNIQUE` holding the exact legacy value; the API returns it as `paymentId`. [`modern_tables.sql`](../data/modern-schema/modern_tables.sql) is updated to match | The API returns `paymentId: "PMT-2025120003"` today (R1). The value has a text prefix, so it can't be stored in `id BIGINT`. Without a column it would be lost, and every payment ID in the API would change. The mapping's own wording ("legacy ID stored if needed") anticipates this. It also gives the migration a natural key for safe re-runs | Yes (owner) |
+| DV2 | [`column_mappings.md`](../data/mappings/column_mappings.md): `id` is "Auto-generated" | `id` = the number in `PMT_SEQ_NBR` (`PMT-2025120001` becomes `2025120001`) when that number is valid and not taken; otherwise a generated number. Every generated one is logged (`ID_GENERATED`) | It keeps the old and new keys visibly linked for support and reconciliation, without depending on it: `payment_id` stays the source of truth. The ID sequence is restarted above the highest ID after the run, so later rows are auto-generated as the mapping says | Yes (owner) |
+| DV3 | Task 3, step 1: "Update `LoanService.java` to use modern repositories instead of legacy repositories" | The original class is moved unchanged to `legacy.service.LoanService` (only `package`/`import` lines and `@Deprecated` change). A new `service.LoanService.java` uses the modern repositories | Editing the original would destroy the baseline we compare against and the rollback target (R2). The final `service/LoanService.java` reads the typed repositories, so the step's outcome is met. [`LegacyCodeIntegrityTest`](../src/test/java/com/workshop/loanservice/integrity/LegacyCodeIntegrityTest.java) proves the original logic is unchanged | Yes (owner, [ADR-18](#adr-18)) |
+| DV4 (M2) | [`column_mappings.md`](../data/mappings/column_mappings.md): `PROP_TYP_CD` → `property_type`, "Expand: SFR→Single Family, CND→Condominium, etc." | Store the labels the API returns today: `SFR` → "Single Family Residence", `CND` → "Condominium", `MFR` → "Multi-Family Residence", `TWN` → "Townhouse"; an empty code is stored as `NULL` and shown as "Unknown", as today; unknown codes are rejected and logged | The mapping's "Single Family" would change `propertyType` for 3 of the 5 seed loans (breaks R1), or force a label-to-label conversion in the service (against Task 3). The mapping's "etc." leaves `MFR` and `TWN` undefined, so the legacy labels are the only source. Not the ideal design; see KL7 | Yes (Rakhitha) |
+| DV5 (M3) | [`modern_tables.sql`](../data/modern-schema/modern_tables.sql) header: "Enum-like status fields with CHECK constraints", but the DDL defines none | Flyway V1 adds CHECK constraints on the 5 columns with a closed value list (tables below). The 3 open-ended columns get none. The migration rejects an unknown code before insert (logged as `REJECTED`), so a CHECK violation never aborts a run | Does what the specification says it intends, and protects the data at database level too, not only through the Java enums: a later script, data fix or other client can't store an invalid value. The open-ended columns are left alone because the sources say "etc." or give no list, so a constraint would reject valid real data. The lists match the specification but **can't be proven complete for production data**: real loan systems often also have statuses such as paid off, charged off or foreclosure, or failed payments. None are invented here. The R4 production rehearsal reveals any other code. Adding a value means updating the enum, [`LegacyCodeMapper`](../src/main/java/com/workshop/loanservice/migration/utility/LegacyCodeMapper.java), the API label and a Flyway `V2` that changes the constraint | Yes (Rakhitha) |
 
 **DV5 allowed values (constrained columns):**
 
@@ -382,9 +424,11 @@ These are places where the plan does something other than what `docs/MIGRATION_T
 | `loan_accounts.property_type` | The 4 labels of DV4; the mapping says "etc." | `SFR` ×3, `CND` ×1, `TWN` ×1 | Stores display labels (DV4); KL7 plans a move to codes |
 | `borrowers.employment_status` | No list anywhere | `EMPLOYED`, `SELF-EMP`, `RETIRED` | No defined list; the mapping says "Direct copy" |
 
-Not deviations, but intentional output differences: ID1 and ID2 (section 9B). Assumptions where the text is open: AS1 (section 1B).
+Not deviations, but intentional output differences: ID1 and ID2 ([proposal section 9B](architecture/00_MIGRATION_PROPOSAL.md#9b-approved-intentional-differences)). Assumptions where the text is open: AS1 ([proposal section 1B](architecture/00_MIGRATION_PROPOSAL.md#1b-assumptions)).
 
 ## 7. Intentional differences (ID1, ID2, copied)
+
+Source: [proposal section 9B](architecture/00_MIGRATION_PROPOSAL.md#9b-approved-intentional-differences).
 
 Task 4 asks us to "Document any intentional differences (e.g., date format changes)", and its success criteria accept differences that are "documented and justified" as long as both data sources "produce the same business-meaningful results". The owner approved the two differences below. They are the **only** exceptions to R1. Each is listed in `allowed-differences.json` with a narrow rule, so any other difference still fails.
 
@@ -394,7 +438,7 @@ Task 4 asks us to "Document any intentional differences (e.g., date format chang
 | **Before (legacy)** | `"originalAmount": 285000`. Legacy builds `BigDecimal` from the source text, so the number of decimals depends on how the value was typed. Every `LN_ORIG_AMT` was stored without decimals (`"285,000"`), while other amounts have them (`271432.56`, `0.00`) |
 | **After (modern)** | `"originalAmount": 285000.00`. Every amount comes back with the scale of its `DECIMAL` column: 2 for amounts, 3 for `interest_rate` |
 | **Business meaning** | Identical: the same number. Financial amounts are normally shown with 2 decimals |
-| **Justification** | `modern_tables.sql` defines amounts as `DECIMAL(12,2)` and `DECIMAL(10,2)`. Task 3 asks to "simplify the translation methods" and to have "no more string-to-type parsing", and recreating the legacy formatting would need a special rule for this one field. The output also becomes consistent: today the number of decimals depends on how a value happened to be typed |
+| **Justification** | [`modern_tables.sql`](../data/modern-schema/modern_tables.sql) defines amounts as `DECIMAL(12,2)` and `DECIMAL(10,2)`. Task 3 asks to "simplify the translation methods" and to have "no more string-to-type parsing", and recreating the legacy formatting would need a special rule for this one field. The output also becomes consistent: today the number of decimals depends on how a value happened to be typed |
 | **Visible on seed data** | Yes: `originalAmount` on all 5 loans. No other field changes on the seed data |
 | **Allowed rule** | `NUMERIC_SCALE_ONLY` on `$..originalAmount` (and on other amount and rate paths, if future data has text with fewer decimals): the values must be numerically equal, and only the scale may differ |
 | **Verified by** | Golden comparison in `approved` mode; a test that pins every amount at its column scale; the parallel run classes it as an approved difference, not a discrepancy |
@@ -414,6 +458,8 @@ Task 4 asks us to "Document any intentional differences (e.g., date format chang
 
 ## 8. Known limitations (KL3 to KL9, copied)
 
+Source: [proposal section 9A](architecture/00_MIGRATION_PROPOSAL.md#9a-known-limitations-kept-for-contract-compatibility).
+
 These are known weaknesses of the current API. Under R1 we **deliberately keep them** after the migration, so no consumer breaks. They are listed here so they can be presented in the final report. In S5 they are copied into `docs/DATA_SOURCE_MIGRATION_NOTES.md` under "Known limitations". Each one is pinned by a test, so it can only be changed on purpose.
 
 KL1 (decimal places) and KL2 (payment order) were approved as intentional differences and moved to section 9B as ID1 and ID2. The remaining limitations keep their numbers.
@@ -421,24 +467,24 @@ KL1 (decimal places) and KL2 (payment order) were approved as intentional differ
 #### Other behaviours kept under R1 (same treatment)
 | # | Behaviour | Why it is a limitation | Recommended fix |
 |---|---|---|---|
-| KL3 | An unknown loan or borrower ID returns **HTTP 500** with Spring's default error body (ADR-08) | "Not found" should be 404, and a 500 looks like a server failure to monitoring | Future improvement, **not done now because it can break existing clients** that rely on the 500 status and body: a `@ControllerAdvice` that returns 404, released as a separate, versioned and announced contract change |
+| KL3 | An unknown loan or borrower ID returns **HTTP 500** with Spring's default error body ([ADR-08](#adr-08)) | "Not found" should be 404, and a 500 looks like a server failure to monitoring | Future improvement, **not done now because it can break existing clients** that rely on the 500 status and body: a `@ControllerAdvice` that returns 404, released as a separate, versioned and announced contract change |
 | KL4 | `GET /api/loans/{unknownId}/payments` returns **200 `[]`** instead of 404 | Callers can't tell "no payments" from "no such loan" | Same future improvement as KL3, and not done now for the same reason: clients may rely on the 200 `[]` |
 | KL5 | `GET /api/borrowers` returns `"loans": null` for each borrower; `GET /api/borrowers/{id}` returns the loans | The same field has two meanings (not loaded vs empty) | Leave the field out of the list response, or always fill it, in a versioned contract |
 | KL6 | Dates are returned as `MM/dd/yyyy` strings, not ISO-8601 | Depends on locale, and clients must parse it | ISO-8601 (`yyyy-MM-dd`) in a versioned contract |
-| KL7 | `property_type` stores an English display label ("Single Family Residence") instead of a code (DV4, ADR-06) | Display text lives in the data: renaming a label means a data change, and the API can't be translated for other languages or locales | Store a stable code (`SFR`, or a meaningful code such as `SINGLE_FAMILY`), with a CHECK constraint or lookup table, and turn it into display text in code through an enum or Spring `MessageSource` lookup, so it can be translated per locale (internationalisation). Needs a Flyway `V2` that converts the stored labels to codes, plus a versioned API contract if the output text changes |
+| KL7 | `property_type` stores an English display label ("Single Family Residence") instead of a code (DV4, [ADR-06](#adr-06)) | Display text lives in the data: renaming a label means a data change, and the API can't be translated for other languages or locales | Store a stable code (`SFR`, or a meaningful code such as `SINGLE_FAMILY`), with a CHECK constraint or lookup table, and turn it into display text in code through an enum or Spring `MessageSource` lookup, so it can be translated per locale (internationalisation). Needs a Flyway `V2` that converts the stored labels to codes, plus a versioned API contract if the output text changes |
 | KL8 | **Production blocker.** `ssn_hash` holds the legacy `BORR_SSN_ENCR` value copied unchanged (C7). The mapping recommends re-encryption, but nothing in the repo (code, POM, properties, docs or the history of `main` and `rakhitha/main`) says which algorithm or key was used, where the key is, or how to decrypt. The legacy code never reads the column. The seed values `ENC_XXX_001` to `ENC_XXX_005` don't look like real ciphertext, but that is an inference. The column is named "hash" while it holds the legacy value | SSN is critical PII. Re-encrypting needs the plaintext, so it needs the legacy key; dropping or transforming the value would lose data that can't be recovered. Kept unchanged on purpose (approved by Rakhitha): the migration copies it as opaque text, the expected-rows test checks it equals the legacy value for every borrower, and the change log, audit log and reports mask it | **Must be investigated and closed before a production migration.** With the owners of the legacy keys: confirm the format, algorithm and key location; decide between a keyed hash (HMAC, if the SSN is only used for matching) and managed-key encryption (if it must be read back, then also rename the column); run a reviewed one-off conversion job and a Flyway `V2`. Until KL8 is closed, the R4 production rehearsal can't start and there is no go-live |
-| KL9 | **Production blocker: dropped data that cannot be recreated (approved by Rakhitha).** `column_mappings.md` drops 4 legacy columns. Once `LEGACY` is retired they are gone for good, so each drop must be confirmed by the data owner before production; if a drop is a mistake, the modern schema must keep the column (Flyway `V2` plus a mapping change) before the production migration. **`BORR_REC_TYP`** (borrower record type; seed: `PRI` ×5): no modern column; any other value (for example a co-borrower) would lose a relationship the modern schema can't hold. **Stop check:** `--migrate` fails if any value other than `PRI` is found, until the business decides where it goes. **`CDW_LN_ACCT.BORR_FST_NM`, `BORR_LST_NM`** (copied borrower name): recreatable from the borrower FK only while they equal the master; today's API reads `borrowerName` from these copies. **Stop check (D4 made a hard stop):** `--migrate` fails on any copied name that differs from the borrower master. **`BORR_SSN_LST4`** (copied SSN last 4; seed values equal the phone suffix): cannot be recreated, because `ssn_hash` holds a value whose encryption is unknown (KL8). **Stop check:** closed together with KL8; the key owners confirm whether it is needed and whether the real value can be recovered. Until then the `LEGACY` schema is archived with a verified backup and never dropped |
+| KL9 | **Production blocker: dropped data that cannot be recreated (approved by Rakhitha).** [`column_mappings.md`](../data/mappings/column_mappings.md) drops 4 legacy columns. Once `LEGACY` is retired they are gone for good, so each drop must be confirmed by the data owner before production; if a drop is a mistake, the modern schema must keep the column (Flyway `V2` plus a mapping change) before the production migration. **`BORR_REC_TYP`** (borrower record type; seed: `PRI` ×5): no modern column; any other value (for example a co-borrower) would lose a relationship the modern schema can't hold. **Stop check:** `--migrate` fails if any value other than `PRI` is found, until the business decides where it goes. **`CDW_LN_ACCT.BORR_FST_NM`, `BORR_LST_NM`** (copied borrower name): recreatable from the borrower FK only while they equal the master; today's API reads `borrowerName` from these copies. **Stop check (D4 made a hard stop):** `--migrate` fails on any copied name that differs from the borrower master. **`BORR_SSN_LST4`** (copied SSN last 4; seed values equal the phone suffix): cannot be recreated, because `ssn_hash` holds a value whose encryption is unknown (KL8). **Stop check:** closed together with KL8; the key owners confirm whether it is needed and whether the real value can be recovered. Until then the `LEGACY` schema is archived with a verified backup and never dropped |
 
 **Report summary:** the migration fixes the **storage**: typed, normalized and with foreign keys. It deliberately keeps the **presentation** of the old contract. It also makes two approved, documented improvements (ID1, ID2, section 9B). KL3 to KL9 make up the list of further contract changes we recommend, each to be approved and released separately after the migration.
 
 ## 9. Production blockers
 
-Both must be closed before the first production rehearsal (R4; cut-over plan phase 0).
+Both must be closed before the first production rehearsal (R4; [cut-over plan phase 0](architecture/06_PRODUCTION_CUTOVER_PLAN.md#3-phase-0-prerequisites-stop-if-any-is-open)).
 
 | # | Blocker | Owner | Closed when |
 |---|---|---|---|
 | KL8 | `ssn_hash` holds the legacy `BORR_SSN_ENCR` value copied unchanged. The repository says nothing about the algorithm, the key or where the key is | Key owners (security) | The scheme is known and either confirmed as kept or re-encrypted by an approved process, with `BORR_SSN_LST4` (KL9) decided at the same time |
-| KL9 | Four legacy columns are dropped and cannot be recreated once `LEGACY` is retired (section 10) | Data owner | Each drop is confirmed in writing, or the column is kept (Flyway `V2` plus a mapping change) before the production migration |
+| KL9 | Four legacy columns are dropped and cannot be recreated once `LEGACY` is retired ([section 10](#10-dropped-data-kl9)) | Data owner | Each drop is confirmed in writing, or the column is kept (Flyway `V2` plus a mapping change) before the production migration |
 
 ## 10. Dropped data (KL9)
 
@@ -447,7 +493,7 @@ production. `LEGACY` is never dropped until KL9 is closed and a verified archive
 
 | Legacy column | What it holds | Why it is dropped | Can it be recreated? | Stop check | Owner confirmation |
 |---|---|---|---|---|---|
-| `CDW_BORR_MSTR.BORR_REC_TYP` | Record type (`PRI` on every seed borrower) | `column_mappings.md`: "Not needed in modern schema" | Only while every value is `PRI` | `--migrate` stops on any other value (KL9-REC-TYPE) | Open |
+| `CDW_BORR_MSTR.BORR_REC_TYP` | Record type (`PRI` on every seed borrower) | [`column_mappings.md`](../data/mappings/column_mappings.md): "Not needed in modern schema" | Only while every value is `PRI` | `--migrate` stops on any other value (KL9-REC-TYPE) | Open |
 | `CDW_LN_ACCT.BORR_FST_NM` | Copy of the borrower first name | Replaced by the borrower foreign key | Yes, from the borrower, while the copy equals the master | D4: `--migrate` stops on any exact difference (the API shows the copy) | Open |
 | `CDW_LN_ACCT.BORR_LST_NM` | Copy of the borrower last name | As above | As above | D4, as above | Open |
 | `CDW_LN_ACCT.BORR_SSN_LST4` | Copy of the SSN last 4 digits | Not in the modern schema | **No**: the SSN encryption is unknown (KL8). On the seed it equals the phone suffix (DQ-B1) | Closed with KL8 by the key owners | Open |
@@ -455,9 +501,9 @@ production. `LEGACY` is never dropped until KL9 is closed and a verified archive
 ## 11. Data-quality baseline (DQ1)
 
 The migration does not correct financial data. Findings in the source are copied unchanged, logged as `DATA_QUALITY`,
-and must match this baseline exactly: DQ1 runs the same rules (`DataQualityRules`) on `LEGACY` before and on `MODERN`
+and must match this baseline exactly: DQ1 runs the same rules ([`DataQualityRules`](../src/main/java/com/workshop/loanservice/migration/utility/DataQualityRules.java)) on `LEGACY` before and on `MODERN`
 after the migration, and any new or missing finding fails the run, so the migration cannot introduce a data-quality
-issue. `CleanMigrationGateIT` accepts `DATA_QUALITY` lines only if they equal the baseline file.
+issue. [`CleanMigrationGateIT`](../src/test/java/com/workshop/loanservice/migration/utility/CleanMigrationGateIT.java) accepts `DATA_QUALITY` lines only if they equal the baseline file.
 
 | Rule | Meaning |
 |---|---|
@@ -467,7 +513,7 @@ issue. `CleanMigrationGateIT` accepts `DATA_QUALITY` lines only if they equal th
 | DQ-L1 | Loan: delinquency days on an active loan |
 | DQ-B1 | Loan (source only, dropped column): `BORR_SSN_LST4` equals the borrower's phone suffix |
 
-**Seed-data findings** (`src/test/resources/migration/data-quality-baseline.csv`, 11 lines):
+**Seed-data findings** ([`src/test/resources/migration/data-quality-baseline.csv`](../src/test/resources/migration/data-quality-baseline.csv), 11 lines):
 
 | Table | Legacy key | Finding |
 |---|---|---|
@@ -483,9 +529,9 @@ issue. `CleanMigrationGateIT` accepts `DATA_QUALITY` lines only if they equal th
 | `CDW_LN_ACCT` | `LN-2021-00567` | DQ-B1: BORR_SSN_LST4 equals the phone suffix |
 | `CDW_LN_ACCT` | `LN-2017-00034` | DQ-B1: BORR_SSN_LST4 equals the phone suffix |
 
-**Pre-check done during planning (copied from proposal section 7.9):**
+**Pre-check done during planning (copied from [proposal section 7.9](architecture/00_MIGRATION_PROPOSAL.md#79-pre-check-on-the-seed-data-done-during-planning)):**
 
-A planning script, now committed as `docs/seed-precheck/analyze_seed.py` with its output in `docs/seed-precheck/output.txt`, applied every planned rule to the unchanged `data-legacy.sql`: strict `MM/dd/yyyy` dates, amounts with commas and the modern precision and scale, integers, the code lists (DV5), the modern lengths and `NOT NULL` columns, duplicate natural keys, missing references, copied borrower names (D4) and the payment ID rule (DV2).
+A planning script, now committed as [`docs/seed-precheck/analyze_seed.py`](seed-precheck/analyze_seed.py) with its output in [`docs/seed-precheck/output.txt`](seed-precheck/output.txt), applied every planned rule to the unchanged [`data-legacy.sql`](../src/main/resources/data-legacy.sql): strict `MM/dd/yyyy` dates, amounts with commas and the modern precision and scale, integers, the code lists (DV5), the modern lengths and `NOT NULL` columns, duplicate natural keys, missing references, copied borrower names (D4) and the payment ID rule (DV2).
 
 - **Migration result:** no rejected rows, no `TRIMMED`, `BLANK_TO_NULL` or `KEPT_AS_STORED` changes, no duplicates, no missing references, and the copied names match. I1 is 5/5/5/10. All 10 payment IDs are derivable; the payment identity must restart at `2025120006` (I9).
 - **ID1:** only `originalAmount` changes scale, on all 5 loans (`285000` becomes `285000.00`). Every other API amount already has 2 decimals, and the interest rate has 3.
@@ -497,7 +543,7 @@ A planning script, now committed as `docs/seed-precheck/analyze_seed.py` with it
 
   - `PMT-2025120003` and `PMT-2025110003`: received after the payment date (DQ-P3); `LN-2018-00089`: 15 delinquency days while active (DQ-L1). Both are plausible business cases, recorded for review.
 
-  The migration does not correct financial data; such findings are reported, not fixed. These findings are the **data-quality baseline** that S5 copies into the notes. DQ1 proves the migration adds none, and `CleanMigrationGateIT` accepts `DATA_QUALITY` lines only if they match this baseline exactly.
+  The migration does not correct financial data; such findings are reported, not fixed. These findings are the **data-quality baseline** that S5 copies into the notes. DQ1 proves the migration adds none, and [`CleanMigrationGateIT`](../src/test/java/com/workshop/loanservice/migration/utility/CleanMigrationGateIT.java) accepts `DATA_QUALITY` lines only if they match this baseline exactly.
 
 **Test data rule:** all valid test data, including the seed and the S4B generated data, must migrate with zero
 rejections and add no finding. Only tests that plant invalid rows may have rejections, and they assert exactly which.
@@ -505,7 +551,7 @@ rejections and add no finding. Only tests that plant invalid rows may have rejec
 ## 12. Rejection policy (R4)
 
 - A row with an invalid value, a missing required field, an orphaned reference or a duplicate natural key is rejected,
-  never guessed at (ADR-04), and listed in the report with its table, key, column, value and reason.
+  never guessed at ([ADR-04](#adr-04)), and listed in the report with its table, key, column, value and reason.
 - **Operational records** (active loans, their borrowers, products and payments) must never be rejected: any such
   rejection fails the run and blocks go-live.
 - Non-operational records may be rejected only with an approved category, `DUPLICATE`, `INCOMPLETE_INACTIVE` or
@@ -518,16 +564,16 @@ rejections and add no finding. Only tests that plant invalid rows may have rejec
 
 | Pattern | Where |
 |---|---|
-| Strangler with a stable interface | `LoanOperations`, implemented by `LegacyLoanServiceAdapter`, `service.LoanService` and `MigrationLoanService` |
-| Adapter, frozen legacy code | `LegacyLoanServiceAdapter` passes calls to the untouched `legacy.service.LoanService` (R2, `LegacyCodeIntegrityTest`) |
-| Two data sources, one database | `DataSourceConfig` (primary, `MODERN`) and `LegacyDataSourceConfig` (`LEGACY`), each with its own `EntityManagerFactory` and transaction manager |
+| Strangler with a stable interface | [`LoanOperations`](../src/main/java/com/workshop/loanservice/service/LoanOperations.java), implemented by [`LegacyLoanServiceAdapter`](../src/main/java/com/workshop/loanservice/legacy/service/LegacyLoanServiceAdapter.java), `service.LoanService` and [`MigrationLoanService`](../src/main/java/com/workshop/loanservice/migration/parallelrun/MigrationLoanService.java) |
+| Adapter, frozen legacy code | [`LegacyLoanServiceAdapter`](../src/main/java/com/workshop/loanservice/legacy/service/LegacyLoanServiceAdapter.java) passes calls to the untouched `legacy.service.LoanService` (R2, [`LegacyCodeIntegrityTest`](../src/test/java/com/workshop/loanservice/integrity/LegacyCodeIntegrityTest.java)) |
+| Two data sources, one database | [`DataSourceConfig`](../src/main/java/com/workshop/loanservice/config/DataSourceConfig.java) (primary, `MODERN`) and [`LegacyDataSourceConfig`](../src/main/java/com/workshop/loanservice/legacy/config/LegacyDataSourceConfig.java) (`LEGACY`), each with its own `EntityManagerFactory` and transaction manager |
 | Versioned schema | Flyway `V1` on `MODERN` only (TD1) |
-| Batch ETL with reject, not guess | `LegacyToModernMigrationService` with `LegacyValueParser`, `LegacyCodeMapper`, `RowContext`, one transaction |
-| Verified backup before write | `DatabaseBackupService` (H2 `SCRIPT TO` plus manifest), restore through `--migrate --app.backup.restore-from=` |
-| Reconciliation | `MigrationReconciliation` and `reconciliation.sql` (I1–I11, DQ1) |
+| Batch ETL with reject, not guess | [`LegacyToModernMigrationService`](../src/main/java/com/workshop/loanservice/migration/utility/LegacyToModernMigrationService.java) with [`LegacyValueParser`](../src/main/java/com/workshop/loanservice/migration/utility/LegacyValueParser.java), [`LegacyCodeMapper`](../src/main/java/com/workshop/loanservice/migration/utility/LegacyCodeMapper.java), [`RowContext`](../src/main/java/com/workshop/loanservice/migration/utility/RowContext.java), one transaction |
+| Verified backup before write | [`DatabaseBackupService`](../src/main/java/com/workshop/loanservice/migration/utility/DatabaseBackupService.java) (H2 `SCRIPT TO` plus manifest), restore through `--migrate --app.backup.restore-from=` |
+| Reconciliation | [`MigrationReconciliation`](../src/main/java/com/workshop/loanservice/migration/utility/MigrationReconciliation.java) and [`reconciliation.sql`](../src/main/resources/migration/sql/reconciliation.sql) (I1–I11, DQ1) |
 | Golden master / approval testing | `regression.*`, golden files recorded once in S0, `allowed-differences.json` (ID1, ID2 only) |
-| Parallel run (dark launch) | `mode=migration`, 4 routes, `ParallelRunComparator`, `MIGRATION_DISCREPANCY` logs (R3) |
-| Removable module | Everything migration-only, code, tests and resources, under the four `migration` folders; `MigrationBoundaryTest` |
+| Parallel run (dark launch) | `mode=migration`, 4 routes, [`ParallelRunComparator`](../src/main/java/com/workshop/loanservice/migration/parallelrun/ParallelRunComparator.java), `MIGRATION_DISCREPANCY` logs (R3) |
+| Removable module | Everything migration-only, code, tests and resources, under the four `migration` folders; [`MigrationBoundaryTest`](../src/test/java/com/workshop/loanservice/migration/MigrationBoundaryTest.java) |
 
 ## 14. How to run
 
@@ -555,8 +601,8 @@ java -jar target/loan-service-1.0.0.jar                    # mode=modern serves 
 
 Every start, including `--migrate`, opens the H2 file `./data/db/loandb` and creates it if it is missing. Then:
 
-1. **Legacy seed, first start only.** `LegacySeedInitializer` runs the unchanged `schema-legacy.sql` and
-   `data-legacy.sql` only while the `LEGACY` schema has no tables. Later starts skip it, so restarting never adds
+1. **Legacy seed, first start only.** [`LegacySeedInitializer`](../src/main/java/com/workshop/loanservice/legacy/config/LegacySeedInitializer.java) runs the unchanged [`schema-legacy.sql`](../src/main/resources/schema-legacy.sql) and
+   [`data-legacy.sql`](../src/main/resources/data-legacy.sql) only while the `LEGACY` schema has no tables. Later starts skip it, so restarting never adds
    duplicate rows or fails, and `LEGACY` is never written again. If a first start fails after the tables are created,
    `LEGACY` is left half-seeded and is not repaired: delete `./data/db/` and start again.
 2. **Modern schema.** Flyway creates or upgrades `MODERN` (V1). It starts empty; only `--migrate` fills it.
@@ -580,7 +626,8 @@ server then served `GET /api/loans` with HTTP 200.
    `already_migrated`.
 5. Runs every check (KL9, D4, I1 to I11, DQ1). Any failure, operational rejection or unapproved rejection (R4) rolls
    back everything and exits 1.
-6. Commits and writes the report to `./migration-reports/<run>/`: `migration-report.json` (counts per table, checks,
+6. Commits and writes the report to `./migration-reports/<run>/` (a committed example is the
+   [seed run](test-reports/02-migration/seed-run)): `migration-report.json` (counts per table, checks,
    rejections), `migration-changes.csv` (every logged change), `migration.log` and `backup-manifest.json`. The START
    and END of every run go to `./logs/migration-audit.log`, which is never rotated or deleted.
 
@@ -589,17 +636,17 @@ server then served `GET /api/loans` with HTTP 200.
 **Re-runs** are safe: a second run inserts only legacy rows not yet in `MODERN`, and the checks run again over all
 rows.
 A legacy row updated since the last run fails I6, so the run rolls back; after a rollback to legacy, `MODERN` is
-emptied and migrated again (section 17.2).
+emptied and migrated again ([section 17.2](#172-step-1-the-rollback-window-and-re-migration)).
 
 **Restore** (`--migrate --app.backup.restore-from=./backups/<run>`) puts `MODERN` back to that verified backup
-instead of migrating; `LEGACY` is never written, so it needs no restore. The settings are in `src/main/resources/migration/migration.properties`.
+instead of migrating; `LEGACY` is never written, so it needs no restore. The settings are in [`src/main/resources/migration/migration.properties`](../src/main/resources/migration/migration.properties).
 
 ### 14.3 Starting from an empty database after the removal
 
-Once the migration code and `LEGACY` are removed (section 17), there is nothing to migrate from. A new database then
+Once the migration code and `LEGACY` are removed ([section 17](#17-production-removal-and-retention)), there is nothing to migrate from. A new database then
 gets its data directly in the modern schema:
 
-- **Dev and test:** Flyway creates the schema as today. `src/test/resources/golden/modern-seed-data.sql` (the exact
+- **Dev and test:** Flyway creates the schema as today. [`src/test/resources/golden/modern-seed-data.sql`](../src/test/resources/golden/modern-seed-data.sql) (the exact
   `--migrate` output for the seed, kept equal to it by a test) moves to the main resources as a Flyway script that is
   loaded only outside production, for example `db/dev-seed/V2__dev_seed.sql` on a dev-only Flyway location.
 - **Production:** never seeded. It keeps the migrated data, and restores come from the normal database backups.
@@ -607,7 +654,7 @@ gets its data directly in the modern schema:
 ### 14.4 Switching the data source at runtime (parallel run)
 
 `mode=migration` serves every request through one of four routes, and the route can be changed while the server runs,
-with no restart. Use it after `--migrate`, for the parallel run (cut-over plan phase 4). Every route returns the
+with no restart. Use it after `--migrate`, for the parallel run ([cut-over plan phase 4](architecture/06_PRODUCTION_CUTOVER_PLAN.md#7-phase-4-parallel-run-in-production)). Every route returns the
 response of one side, unchanged; the routes that call both sides compare them.
 
 | Route | Calls | Returns | Use |
@@ -682,12 +729,12 @@ for an unknown route, the 404s across the two ports, and the `APPROVED_DIFFERENC
 
 | Evidence | Where |
 |---|---|
-| API baseline ("before"), recorded once | `docs/test-reports/00-baseline/`, `src/test/resources/golden/` |
-| Approved differences | `src/test/resources/golden/allowed-differences.json` (ID1, ID2) |
-| Seed migration run | `docs/test-reports/02-migration/seed-run/` |
-| Final regression in every mode | `docs/test-reports/04-final/README.md` |
-| Performance | `docs/test-reports/04b-performance/README.md` |
-| Final report and removal check | `docs/test-reports/05-final/README.md` |
+| API baseline ("before"), recorded once | [`docs/test-reports/00-baseline/`](test-reports/00-baseline), [`src/test/resources/golden/`](../src/test/resources/golden) |
+| Approved differences | [`src/test/resources/golden/allowed-differences.json`](../src/test/resources/golden/allowed-differences.json) (ID1, ID2) |
+| Seed migration run | [`docs/test-reports/02-migration/seed-run/`](test-reports/02-migration/seed-run) |
+| Final regression in every mode | [`docs/test-reports/04-final/README.md`](test-reports/04-final/README.md) |
+| Performance | [`docs/test-reports/04b-performance/README.md`](test-reports/04b-performance/README.md) |
+| Final report and removal check | [`docs/test-reports/05-final/README.md`](test-reports/05-final/README.md) |
 | Per-build reports (payloads, diffs) | Regenerated under `target/api-comparison/` by every build, not committed |
 
 ## 16. Performance (S4B)
@@ -713,7 +760,7 @@ borrower and product are loaded as entities.
 
 **Documented only (S6); nothing is deleted in this exercise.** The `migration` package, the `legacy` code, the
 `LEGACY` schema, the reports, logs and backups all stay. In production the order is: step 0 (the migration gate), the
-cut-over (`docs/architecture/06_PRODUCTION_CUTOVER_PLAN.md`, phases 1 to 5), step 1 (the rollback window, with the
+cut-over ([`docs/architecture/06_PRODUCTION_CUTOVER_PLAN.md`](architecture/06_PRODUCTION_CUTOVER_PLAN.md), phases 1 to 5), step 1 (the rollback window, with the
 migration code and legacy both kept) and, once the window is closed, step 2 (remove the migration code) followed by
 step 3 (retire legacy). The retention rules (17.5) apply from the first rehearsal on.
 
@@ -724,25 +771,25 @@ rollback path.
 
 | Step | When | Who signs | Cut-over plan |
 |---|---|---|---|
-| 0. Production migration gate (R4) | Before the cut-over | Approver, data owner, key owners | Phases 0 to 2 |
-| 1. Rollback window | From `mode=modern` until the approver closes the window; nothing is removed | Approver (for any rollback) | Phase 5, rollback L4 |
-| 2. Remove the migration code | The rollback window is closed, KL9 is closed and `LEGACY` is archived | Approver | Phase 6.1 |
-| 3. Retire legacy | Right after step 2 | Approver | Phase 6.3 |
+| 0. Production migration gate (R4) | Before the cut-over | Approver, data owner, key owners | [Phases 0](architecture/06_PRODUCTION_CUTOVER_PLAN.md#3-phase-0-prerequisites-stop-if-any-is-open) to [2](architecture/06_PRODUCTION_CUTOVER_PLAN.md#5-phase-2-pre-production-validation-on-the-flawless-rehearsal) |
+| 1. Rollback window | From `mode=modern` until the approver closes the window; nothing is removed | Approver (for any rollback) | [Phase 5](architecture/06_PRODUCTION_CUTOVER_PLAN.md#8-phase-5-modemodern-and-hypercare), [rollback L4](architecture/06_PRODUCTION_CUTOVER_PLAN.md#10-rollback-summary) |
+| 2. Remove the migration code | The rollback window is closed, KL9 is closed and `LEGACY` is archived | Approver | [Phase 6.1](architecture/06_PRODUCTION_CUTOVER_PLAN.md#9-phase-6-close-out) |
+| 3. Retire legacy | Right after step 2 | Approver | [Phase 6.3](architecture/06_PRODUCTION_CUTOVER_PLAN.md#9-phase-6-close-out) |
 
 ### 17.1 Step 0: production migration gate (R4)
 
-1. **Close the production blockers** (section 9): KL8 (SSN encryption) with the key owners, and KL9 (dropped data
-   that cannot be recreated, section 10) with the data owner. A drop made by mistake is fixed with a Flyway `V2` and a
+1. **Close the production blockers** ([section 9](#9-production-blockers)): KL8 (SSN encryption) with the key owners, and KL9 (dropped data
+   that cannot be recreated, [section 10](#10-dropped-data-kl9)) with the data owner. A drop made by mistake is fixed with a Flyway `V2` and a
    mapping change before the first rehearsal.
 2. **Suggested: retention purge.** Purge legacy data whose retention period has expired, in the legacy system under
    its own approved retention process with a backup first. Never with the migration utility, which doesn't write to
    legacy (I8). Less irrelevant old data means a faster migration and fewer rejections to review.
-3. **Rehearse on a copy of production** in a non-production environment: `--migrate` (section 14.2). For every
+3. **Rehearse on a copy of production** in a non-production environment: `--migrate` ([section 14.2](#142-what---migrate-does)). For every
    error, rejection or change-log line: fix the mapping or the data at the source, or record an approved decision
-   (R4 rejection policy, section 12). Repeat until a run is flawless: exit 0, no rejections, I1 to I11 and DQ1 pass,
+   (R4 rejection policy, [section 12](#12-rejection-policy-r4)). Repeat until a run is flawless: exit 0, no rejections, I1 to I11 and DQ1 pass,
    and every `ID_GENERATED`, `BLANK_TO_NULL`, `TRIMMED` and `KEPT_AS_STORED` line reviewed and accepted.
 4. **Parallel run on that copy** (`mode=migration`, all four routes) with zero `MIGRATION_DISCREPANCY` errors (R3).
-5. **Performance:** run the S4B benchmark (section 16) in the same rehearsal environment and size the cut-over window
+5. **Performance:** run the S4B benchmark ([section 16](#16-performance-s4b)) in the same rehearsal environment and size the cut-over window
    from the rehearsal timings.
 6. **Cut-over day:** the real run must be flawless too. Any error means restore from the backup (L2) and no go-live.
 7. Archive every rehearsal's evidence (17.5).
@@ -780,50 +827,50 @@ Only when the approver closes the rollback window, KL9 is closed and `LEGACY` ha
 (17.5). Not before: without the migration code, a rollback could never be followed by a re-migration (17.2).
 
 
-**Backed by the S5 removal check** (`docs/test-reports/05-final/README.md`): deleting only the four folders compiled,
+**Backed by the S5 removal check** ([`docs/test-reports/05-final/README.md`](test-reports/05-final/README.md)): deleting only the four folders compiled,
 passed the suite (58 unit, 41 integration tests), kept the legacy replay exact and the modern regression ID1-only, and
 the jar refused `mode=migration`, exited 1 on `--migrate` and kept port 8081 closed.
 
 1. Tag the release that ran the cut-over; it is the redeploy fallback (L3).
-2. Copy `src/main/resources/migration/sql/reconciliation.sql` to `docs/reconciliation.sql`: the queries behind the
+2. Copy [`src/main/resources/migration/sql/reconciliation.sql`](../src/main/resources/migration/sql/reconciliation.sql) to `docs/reconciliation.sql`: the queries behind the
    checks stay readable for audit.
-3. Delete the four folders in one change: `src/main/java/com/workshop/loanservice/migration`,
-   `src/main/resources/migration`, `src/test/java/com/workshop/loanservice/migration` and
-   `src/test/resources/migration`. `MigrationBoundaryTest` guarantees nothing outside them uses them.
+3. Delete the four folders in one change: [`src/main/java/com/workshop/loanservice/migration`](../src/main/java/com/workshop/loanservice/migration),
+   [`src/main/resources/migration`](../src/main/resources/migration), [`src/test/java/com/workshop/loanservice/migration`](../src/test/java/com/workshop/loanservice/migration) and
+   [`src/test/resources/migration`](../src/test/resources/migration). [`MigrationBoundaryTest`](../src/test/java/com/workshop/loanservice/migration/MigrationBoundaryTest.java) guarantees nothing outside them uses them.
 4. In the same change, remove what only made sense during the migration:
-   - the `MIGRATION` value of `LoanServiceMode` and its branch in `LoanServiceSelectionConfig`;
-   - `migration` in the `DataSourceConfig` validation rule (it then validates in `mode=modern` only);
-   - `withMigrationEnabled` in `LoanServiceApplication` and the `fail-on-empty-modern` switch it sets;
-   - the `spring.config.import=optional:classpath:migration/migration.properties` line in `application.properties`.
+   - the `MIGRATION` value of [`LoanServiceMode`](../src/main/java/com/workshop/loanservice/config/LoanServiceMode.java) and its branch in [`LoanServiceSelectionConfig`](../src/main/java/com/workshop/loanservice/config/LoanServiceSelectionConfig.java);
+   - `migration` in the [`DataSourceConfig`](../src/main/java/com/workshop/loanservice/config/DataSourceConfig.java) validation rule (it then validates in `mode=modern` only);
+   - `withMigrationEnabled` in [`LoanServiceApplication`](../src/main/java/com/workshop/loanservice/LoanServiceApplication.java) and the `fail-on-empty-modern` switch it sets;
+   - the `spring.config.import=optional:classpath:migration/migration.properties` line in [`application.properties`](../src/main/resources/application.properties).
    
-   **Keep** the `--migrate` branch of `LoanServiceApplication`, which exits 1 ("this build has no migration utility"):
+   **Keep** the `--migrate` branch of [`LoanServiceApplication`](../src/main/java/com/workshop/loanservice/LoanServiceApplication.java), which exits 1 ("this build has no migration utility"):
    without it, a leftover `--migrate` in a script would start the web server instead of failing.
-5. **Keep** `src/test/resources/golden/modern-seed-data.sql`: `ModernApiRegressionIT` loads it, and it becomes the
-   source of the dev seed after step 3 (section 14.3).
-6. Check: `./mvnw clean verify` passes; `ModernApiRegressionIT` (`mode=modern`) differs only by ID1/ID2;
-   `ApiRegressionIT` (`mode=legacy`) is still exact; `mode=migration` fails startup; port 8081 is not opened;
+5. **Keep** [`src/test/resources/golden/modern-seed-data.sql`](../src/test/resources/golden/modern-seed-data.sql): [`ModernApiRegressionIT`](../src/test/java/com/workshop/loanservice/regression/ModernApiRegressionIT.java) loads it, and it becomes the
+   source of the dev seed after step 3 ([section 14.3](#143-starting-from-an-empty-database-after-the-removal)).
+6. Check: `./mvnw clean verify` passes; [`ModernApiRegressionIT`](../src/test/java/com/workshop/loanservice/regression/ModernApiRegressionIT.java) (`mode=modern`) differs only by ID1/ID2;
+   [`ApiRegressionIT`](../src/test/java/com/workshop/loanservice/regression/ApiRegressionIT.java) (`mode=legacy`) is still exact; `mode=migration` fails startup; port 8081 is not opened;
    `--migrate` exits 1. Expected diff: the four folders, the four items above and `docs/`.
-7. Record the change in `docs/CHANGELOG.md`.
+7. Record the change in [`docs/CHANGELOG.md`](CHANGELOG.md).
 
 ### 17.4 Step 3: retire legacy
 
 Right after step 2, as its own change, under the same conditions (rollback window closed, KL9 closed, `LEGACY`
 archived with a verified backup, 17.5).
 
-1. Remove the legacy code: `legacy.*` (the 12 `@Deprecated` classes, including `LegacyDataSourceConfig` and
-   `LegacySeedInitializer`), `schema-legacy.sql`, `data-legacy.sql` and the `app.datasource.legacy.*` properties.
-2. Remove the mode switch: `LoanServiceMode`, `LoanServiceSelectionConfig` and `app.loan-service.mode`; the modern
-   `service.LoanService` becomes the only `LoanOperations` bean, and the empty-database startup check moves with it.
-3. Remove the legacy-only tests: `LegacyModeWithoutMigrationTest`, `LegacyBoundaryTest`, `LegacyCodeIntegrityTest`
-   with `golden/legacy-integrity*.sha256`, `LegacyPathWiringTest`, `LegacyAdapterDelegationTest`,
-   `LegacyDataBaselineIT` and `ApiRegressionIT` (the legacy replay); update `Task5ConfigurationTest` and the
-   `mode=legacy` default in `application-test.properties`.
-4. **Keep** the golden API files and `allowed-differences.json`: `ModernApiRegressionIT` still compares modern with
+1. Remove the legacy code: `legacy.*` (the 12 `@Deprecated` classes, including [`LegacyDataSourceConfig`](../src/main/java/com/workshop/loanservice/legacy/config/LegacyDataSourceConfig.java) and
+   [`LegacySeedInitializer`](../src/main/java/com/workshop/loanservice/legacy/config/LegacySeedInitializer.java)), [`schema-legacy.sql`](../src/main/resources/schema-legacy.sql), [`data-legacy.sql`](../src/main/resources/data-legacy.sql) and the `app.datasource.legacy.*` properties.
+2. Remove the mode switch: [`LoanServiceMode`](../src/main/java/com/workshop/loanservice/config/LoanServiceMode.java), [`LoanServiceSelectionConfig`](../src/main/java/com/workshop/loanservice/config/LoanServiceSelectionConfig.java) and `app.loan-service.mode`; the modern
+   `service.LoanService` becomes the only [`LoanOperations`](../src/main/java/com/workshop/loanservice/service/LoanOperations.java) bean, and the empty-database startup check moves with it.
+3. Remove the legacy-only tests: [`LegacyModeWithoutMigrationTest`](../src/test/java/com/workshop/loanservice/LegacyModeWithoutMigrationTest.java), [`LegacyBoundaryTest`](../src/test/java/com/workshop/loanservice/integrity/LegacyBoundaryTest.java), [`LegacyCodeIntegrityTest`](../src/test/java/com/workshop/loanservice/integrity/LegacyCodeIntegrityTest.java)
+   with `golden/legacy-integrity*.sha256`, [`LegacyPathWiringTest`](../src/test/java/com/workshop/loanservice/legacy/LegacyPathWiringTest.java), [`LegacyAdapterDelegationTest`](../src/test/java/com/workshop/loanservice/legacy/service/LegacyAdapterDelegationTest.java),
+   [`LegacyDataBaselineIT`](../src/test/java/com/workshop/loanservice/regression/LegacyDataBaselineIT.java) and [`ApiRegressionIT`](../src/test/java/com/workshop/loanservice/regression/ApiRegressionIT.java) (the legacy replay); update [`Task5ConfigurationTest`](../src/test/java/com/workshop/loanservice/config/Task5ConfigurationTest.java) and the
+   `mode=legacy` default in [`application-test.properties`](../src/test/resources/application-test.properties).
+4. **Keep** the golden API files and `allowed-differences.json`: [`ModernApiRegressionIT`](../src/test/java/com/workshop/loanservice/regression/ModernApiRegressionIT.java) still compares modern with
    the S0 "before" on every build, so the contract stays guarded with legacy gone.
-5. Seed new dev and test databases from the modern seed script (section 14.3); production is never seeded.
+5. Seed new dev and test databases from the modern seed script ([section 14.3](#143-starting-from-an-empty-database-after-the-removal)); production is never seeded.
 6. Drop the `LEGACY` schema. Never before the archive is verified, never while KL9 is open.
-7. Check: `./mvnw clean verify` passes and `ModernApiRegressionIT` differs only by ID1/ID2. This reaches the final
-   architecture (`docs/architecture/03_FINAL_ARCHITECTURE.md`). Record it in `docs/CHANGELOG.md`.
+7. Check: `./mvnw clean verify` passes and [`ModernApiRegressionIT`](../src/test/java/com/workshop/loanservice/regression/ModernApiRegressionIT.java) differs only by ID1/ID2. This reaches the final
+   architecture ([`docs/architecture/03_FINAL_ARCHITECTURE.md`](architecture/03_FINAL_ARCHITECTURE.md)). Record it in [`docs/CHANGELOG.md`](CHANGELOG.md).
 
 ### 17.5 Retention
 
@@ -831,11 +878,11 @@ Nothing below is ever deleted by the application. The audit log is never rotated
 
 | Evidence | Where | Rule |
 |---|---|---|
-| API baseline (the "before") and golden files | `docs/test-reports/00-baseline/`, `src/test/resources/golden/` | In git. Never deleted or re-recorded, also after steps 1 and 2 |
-| Committed summaries | `docs/test-reports/02-migration/seed-run/`, `04-final/`, `04b-performance/`, `05-final/`, `docs/stories/`, this file, `docs/CHANGELOG.md` | In git, kept |
+| API baseline (the "before") and golden files | [`docs/test-reports/00-baseline/`](test-reports/00-baseline), [`src/test/resources/golden/`](../src/test/resources/golden) | In git. Never deleted or re-recorded, also after steps 1 and 2 |
+| Committed summaries | [`docs/test-reports/02-migration/seed-run/`](test-reports/02-migration/seed-run), `04-final/`, `04b-performance/`, `05-final/`, [`docs/stories/`](stories), this file, [`docs/CHANGELOG.md`](CHANGELOG.md) | In git, kept |
 | Per-build reports (payloads, diffs, JUnit XML) | `target/` | Regenerated by every build, not committed (evidence policy, S4). Archive the release build's copy with the release |
-| Rehearsal and production run evidence | `migration-reports/<run>/` (report, change log, `migration.log`, backup manifest), `backups/<run>/` with manifests, `logs/migration-audit.log` | Not in git (`.gitignore`): they hold production data, and the backups are unmasked. Archive every run to the release's access-controlled evidence store |
-| Parallel-run evidence | `MIGRATION_DISCREPANCY` and `ParallelRunMetrics` log lines | Archive with the release: they are the evidence for GO / NO-GO 2 |
+| Rehearsal and production run evidence | `migration-reports/<run>/` (report, change log, `migration.log`, backup manifest), `backups/<run>/` with manifests, `logs/migration-audit.log` | Not in git ([`.gitignore`](../.gitignore)): they hold production data, and the backups are unmasked. Archive every run to the release's access-controlled evidence store |
+| Parallel-run evidence | `MIGRATION_DISCREPANCY` and [`ParallelRunMetrics`](../src/main/java/com/workshop/loanservice/migration/parallelrun/ParallelRunMetrics.java) log lines | Archive with the release: they are the evidence for GO / NO-GO 2 |
 | Cut-over pre-migration backup | `backups/<cut-over-run>/` with its manifest | Kept where `--migrate` can restore it until step 3: it is the starting point of a re-migration (17.2). Then archived like every backup |
 | `LEGACY` schema | Production database | Archived with a verified backup before step 2. Never dropped while KL9 is open |
 

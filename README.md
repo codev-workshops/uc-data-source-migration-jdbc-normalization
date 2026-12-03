@@ -11,6 +11,7 @@ This app manages loan data: borrowers, loan products, loan accounts, and payment
 The migration is implemented (Tasks 1 to 5). The API is served from the **modern** schema by default
 (`app.loan-service.mode=modern`); the legacy code stays in the repository, flagged `@Deprecated`, for rollback.
 Decisions, limitations, production blockers and how to run each part: **[docs/DATA_SOURCE_MIGRATION_NOTES.md](docs/DATA_SOURCE_MIGRATION_NOTES.md)**.
+A plain-language version for non-technical readers: [docs/MIGRATION_NOTES_STAKEHOLDER_SUMMARY.md](docs/MIGRATION_NOTES_STAKEHOLDER_SUMMARY.md).
 
 ```
 ┌──────────────────────────────────────────────┐

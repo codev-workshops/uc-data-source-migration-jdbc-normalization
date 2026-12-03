@@ -8,6 +8,13 @@ Newest entries first.
 
 ---
 
+## Notes links, document map and stakeholder summary (`feature/rakhitha/keep-migration-until-legacy-retired`)
+
+- `docs/DATA_SOURCE_MIGRATION_NOTES.md`: new "Document map" section; every copied section links to its proposal
+  section; references to files, proposal and cut-over plan sections, notes sections, ADRs and stories are links.
+- New `docs/MIGRATION_NOTES_STAKEHOLDER_SUMMARY.md`: the notes in plain language for non-technical readers.
+- New `DocsLinksTest`: every relative link in `README.md` and `docs/**.md` must point to an existing file and heading.
+
 ## Migration code kept through the rollback window (`feature/rakhitha/keep-migration-until-legacy-retired`)
 
 Notes section 17 now keeps the migration code for as long as a rollback to legacy is possible, and removes it
