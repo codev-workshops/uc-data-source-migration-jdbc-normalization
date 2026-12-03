@@ -16,6 +16,8 @@ default (`app.loan-service.mode=modern`; rollback is `mode=legacy`), and the leg
 A removal check on a scratch branch, not merged, deleted the migration folders: the suite still passed in legacy and
 modern mode after two fixes, both in this change. Migration-only tests now live in the migration folders, and
 `--migrate` fails instead of silently succeeding when the migration code is missing.
+Natural keys and the references to them are now stored exactly as legacy holds them (rule C16), so a padded ID
+finds the same record in both modes; a restore no longer needs the Hibernate schema check to pass.
 Details: `docs/stories/S5-docs-cleanup.md`; report: `docs/test-reports/05-final/README.md`.
 
 ## S4B: performance benchmark and the C15 API-text fix (`feature/rakhitha/s4b-performance`)

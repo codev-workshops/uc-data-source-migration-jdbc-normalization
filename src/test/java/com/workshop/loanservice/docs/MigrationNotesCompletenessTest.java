@@ -26,7 +26,7 @@ class MigrationNotesCompletenessTest {
         IntStream.rangeClosed(1, 5).forEach(n -> ids.add("DV" + n));
         IntStream.rangeClosed(3, 9).forEach(n -> ids.add("KL" + n));
         IntStream.rangeClosed(1, 4).forEach(n -> ids.add("R" + n));
-        IntStream.rangeClosed(1, 15).forEach(n -> ids.add("C" + n));
+        IntStream.rangeClosed(1, 16).forEach(n -> ids.add("C" + n));
         return ids;
     }
 

@@ -6,13 +6,11 @@ import org.springframework.jdbc.support.KeyHolder;
 
 import java.sql.PreparedStatement;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -118,9 +116,9 @@ public class LegacyToModernMigrationService {
     public Map<String, Object> mapLoan(RowContext c) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("account_number", c.key("LN_ACCT_NBR", 20));
-        m.put("borrower_key", c.text("BORR_ID", 20, true));
+        m.put("borrower_key", c.reference("BORR_ID", 20));
         c.lookup("BORR_ID");
-        m.put("product_key", c.text("PROD_CD", 10, true));
+        m.put("product_key", c.reference("PROD_CD", 10));
         c.lookup("PROD_CD");
         m.put("original_amount", c.decimal("LN_ORIG_AMT", 12, 2, true));
         m.put("current_balance", c.decimal("LN_CURR_BAL", 12, 2, true));
@@ -152,7 +150,7 @@ public class LegacyToModernMigrationService {
     public Map<String, Object> mapPayment(RowContext c) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("payment_id", c.key("PMT_SEQ_NBR", 20));
-        m.put("loan_key", c.text("LN_ACCT_NBR", 20, true));
+        m.put("loan_key", c.reference("LN_ACCT_NBR", 20));
         c.lookup("LN_ACCT_NBR");
         m.put("payment_date", c.date("PMT_DT", true));
         m.put("total_amount", c.decimal("PMT_AMT", 10, 2, true));
@@ -184,20 +182,11 @@ public class LegacyToModernMigrationService {
     }
 
     /**
-     * Legacy rows in processing order: legacy row order (the order the API has always listed them in, kept as
-     * the modern {@code id} order), with rows whose keys only differ by padding grouped at the first one's
-     * position and the exact one first, so it is the one that is kept.
+     * Legacy rows in processing order: legacy row order, the order the API has always listed them in, kept as the
+     * modern {@code id} order. Keys are compared exactly as stored (C16), as legacy does.
      */
     public static List<Map<String, Object>> ordered(List<Map<String, Object>> rows, String keyColumn) {
-        Map<String, Integer> firstPosition = new java.util.HashMap<>();
-        for (int i = 0; i < rows.size(); i++) {
-            firstPosition.putIfAbsent(trimmed(rows.get(i).get(keyColumn)), i);
-        }
-        List<Map<String, Object>> sorted = new ArrayList<>(rows);
-        sorted.sort(Comparator.comparing((Map<String, Object> r) -> firstPosition.get(trimmed(r.get(keyColumn))))
-                .thenComparing(r -> Objects.equals(trimmed(r.get(keyColumn)), r.get(keyColumn)) ? 0 : 1)
-                .thenComparing(r -> Objects.toString(r.get(keyColumn), "")));
-        return sorted;
+        return new ArrayList<>(rows);
     }
 
     static String trimmed(Object value) {

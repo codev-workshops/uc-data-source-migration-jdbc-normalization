@@ -122,16 +122,16 @@ public class MigrationReconciliation {
     public boolean operational(Rejection rejection, Map<String, List<Map<String, Object>>> legacy) {
         List<Map<String, Object>> loans = legacy.getOrDefault(LOANS, List.of());
         return switch (rejection.table()) {
-            case LOANS -> loans.stream().filter(l -> key(l, "LN_ACCT_NBR").equals(rejection.legacyKey()))
+            case LOANS -> loans.stream().filter(l -> id(l, "LN_ACCT_NBR").equals(rejection.legacyKey()))
                     .anyMatch(MigrationReconciliation::operationalLoan);
             case PAYMENTS -> legacy.getOrDefault(PAYMENTS, List.of()).stream()
-                    .filter(p -> key(p, "PMT_SEQ_NBR").equals(rejection.legacyKey()))
-                    .map(p -> key(p, "LN_ACCT_NBR"))
-                    .anyMatch(loan -> loans.stream().filter(l -> key(l, "LN_ACCT_NBR").equals(loan))
+                    .filter(p -> id(p, "PMT_SEQ_NBR").equals(rejection.legacyKey()))
+                    .map(p -> id(p, "LN_ACCT_NBR"))
+                    .anyMatch(loan -> loans.stream().filter(l -> id(l, "LN_ACCT_NBR").equals(loan))
                             .anyMatch(MigrationReconciliation::operationalLoan));
-            case BORROWERS -> loans.stream().filter(l -> key(l, "BORR_ID").equals(rejection.legacyKey()))
+            case BORROWERS -> loans.stream().filter(l -> id(l, "BORR_ID").equals(rejection.legacyKey()))
                     .anyMatch(MigrationReconciliation::operationalLoan);
-            default -> loans.stream().filter(l -> key(l, "PROD_CD").equals(rejection.legacyKey()))
+            default -> loans.stream().filter(l -> id(l, "PROD_CD").equals(rejection.legacyKey()))
                     .anyMatch(MigrationReconciliation::operationalLoan);
         };
     }
@@ -141,20 +141,20 @@ public class MigrationReconciliation {
     private CheckResult recordTypeStopCheck(List<Map<String, Object>> borrowers) {
         List<String> failures = borrowers.stream()
                 .filter(b -> !"PRI".equals(key(b, "BORR_REC_TYP")))
-                .map(b -> key(b, "BORR_ID") + " BORR_REC_TYP=" + b.get("BORR_REC_TYP"))
+                .map(b -> id(b, "BORR_ID") + " BORR_REC_TYP=" + b.get("BORR_REC_TYP"))
                 .toList();
         return CheckResult.of("KL9-REC-TYPE", "Stop check: every BORR_REC_TYP is PRI (the column is dropped)", failures);
     }
 
     private CheckResult copiedNameStopCheck(List<Map<String, Object>> borrowers, List<Map<String, Object>> loans) {
         Map<String, Map<String, Object>> byId = new LinkedHashMap<>();
-        borrowers.forEach(b -> byId.putIfAbsent(key(b, "BORR_ID"), b));
+        borrowers.forEach(b -> byId.putIfAbsent(id(b, "BORR_ID"), b));
         List<String> failures = new ArrayList<>();
         for (Map<String, Object> loan : loans) {
-            Map<String, Object> master = byId.get(key(loan, "BORR_ID"));
+            Map<String, Object> master = byId.get(id(loan, "BORR_ID"));
             if (master != null && (!Objects.equals(master.get("BORR_FST_NM"), loan.get("BORR_FST_NM"))
                     || !Objects.equals(master.get("BORR_LST_NM"), loan.get("BORR_LST_NM")))) {
-                failures.add(key(loan, "LN_ACCT_NBR") + " copied name differs from " + key(loan, "BORR_ID"));
+                failures.add(id(loan, "LN_ACCT_NBR") + " copied name differs from " + id(loan, "BORR_ID"));
             }
         }
         return CheckResult.of("D4-COPIED-NAMES", "Stop check: copied loan borrower names equal the borrower master", failures);
@@ -290,7 +290,7 @@ public class MigrationReconciliation {
         List<DataQualityRules.Finding> after = dataQuality.evaluate(
                 new ArrayList<>(actual.get("payments").values()), new ArrayList<>(actual.get("loan_accounts").values()));
         Map<String, String> phones = new LinkedHashMap<>();
-        legacy.get(BORROWERS).forEach(b -> phones.putIfAbsent(key(b, "BORR_ID"), key(b, "BORR_PH_NBR")));
+        legacy.get(BORROWERS).forEach(b -> phones.putIfAbsent(id(b, "BORR_ID"), key(b, "BORR_PH_NBR")));
         run.dataQuality().clear();
         run.dataQuality().addAll(before);
         run.dataQuality().addAll(dataQuality.sourceOnly(legacy.get(LOANS), phones));
@@ -344,6 +344,11 @@ public class MigrationReconciliation {
 
     private static boolean operationalLoan(Map<String, Object> loan) {
         return !NON_OPERATIONAL_LOAN_CODES.contains(key(loan, "LN_STAT_CD"));
+    }
+
+    /** A natural key or a reference to one, exactly as stored (C16). */
+    private static String id(Map<String, Object> row, String column) {
+        return Objects.toString(row.get(column), "");
     }
 
     private static String key(Map<String, Object> row, String column) {

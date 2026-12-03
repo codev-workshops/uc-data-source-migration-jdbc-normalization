@@ -10,7 +10,7 @@ and nothing is cleaned up. Payloads and diffs are not committed; `./mvnw clean v
 - **Legacy replay after `@Deprecated`:** `ApiRegressionIT` (`mode=legacy`, exact): 20/20 identical to the S0 baseline.
   `LegacyCodeIntegrityTest` still matches `main` (it ignores `package`, `import` and `@Deprecated` lines).
 - **Modern regression:** `ModernApiRegressionIT` (`mode=modern`, approved): 20/20, only the 15 ID1 scale changes.
-- `MigrationNotesCompletenessTest`: every ID (ADR-01 to ADR-20, TD1, AS1, DV1–DV5, ID1–ID2, KL3–KL9, R1–R4, DQ1, C1–C15)
+- `MigrationNotesCompletenessTest`: every ID (ADR-01 to ADR-20, TD1, AS1, DV1–DV5, ID1–ID2, KL3–KL9, R1–R4, DQ1, C1–C16)
   is in `docs/DATA_SOURCE_MIGRATION_NOTES.md`, and each ADR has a decision, alternatives and reasoning.
 - `Task5ConfigurationTest`: `application.properties` sets `mode=modern`; all 12 `legacy.*` classes are `@Deprecated`.
 

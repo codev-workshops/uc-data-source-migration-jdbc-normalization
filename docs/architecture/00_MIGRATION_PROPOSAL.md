@@ -454,6 +454,7 @@ Every legacy column is either mapped or dropped as the document says. None of th
 | C13 | DDL: 6 indexes | `idx_borrowers_email`, `idx_borrowers_status`, `idx_loan_accounts_borrower`, `idx_loan_accounts_status`, `idx_payments_loan`, `idx_payments_date` | Copied into Flyway `db/migration/V1__create_modern_tables.sql` unchanged. `idx_payments_date` serves the payment sort by real date (ID2) | Conformance test (`INFORMATION_SCHEMA.INDEXES`) |
 | C14 | DDL header: "Enum-like status fields with **CHECK constraints**" | The header promises CHECK constraints, but the DDL defines **none** | **M3** adds them in Flyway V1 on the 5 closed value lists (DV5) | Approved (DV5) |
 | C15 | Mapping: text the API returns (found by the S4B benchmark) | The strict rules trimmed text and turned blanks into `NULL`. Legacy returns `''` and padded text exactly as stored, so the API changed: `email` and `employmentStatus` from `""` to `null`, a blank `propertyType` from `""` to `"Unknown"`. The seed data has no such values, so S0 to S4 could not see it | **Kept exactly as stored** (approved by Rakhitha, option A): no trim and no blank-to-`NULL` for `BORR_FST_NM`, `BORR_LST_NM`, `BORR_MID_INIT`, `BORR_CTY_NM`, `BORR_ST_CD`, `BORR_PH_NBR`, `BORR_EMAIL_ADDR`, `BORR_EMP_STAT`, `PROD_DESC_TXT`, `PROP_ADDR_LN1`, `PROP_CTY_NM`, `PROP_ST_CD`, `PROP_ZIP_CD`; a blank `PROP_TYP_CD` is stored as it is and every other value is still mapped (C5). Each blank or padded value gets a `KEPT_AS_STORED` change-log line so it can be reviewed and cleaned at source. D4 now compares the copied names exactly, so a padded master name stops the run. Columns the API does not return keep the C1 trim and blank-to-`NULL` rules | `NullableFieldContractIT` (S4B): every nullable legacy column, in turn, set to `NULL`, `''`, whitespace and (API text) padded text on every row; migrated; then all endpoints called on the legacy and the modern service and compared. Only ID1/ID2 may differ; a `NOT NULL` column must give exactly its `MISSING_REQUIRED` rejections and a KL9/D4 column must stop the run |
+| C16 | Mapping: natural keys and the references to them (Devin Review on S5) | The strict rules trimmed `BORR_ID`, `PROD_CD`, `LN_ACCT_NBR` and `PMT_SEQ_NBR` (logged `TRIMMED`), and treated keys that differ only by padding as duplicates. Legacy looks records up and joins them by the exact stored value, so a padded ID would answer differently in `mode=modern` | **Kept exactly as stored** (approved by Rakhitha, option B): keys and the references to them (`CDW_LN_ACCT.BORR_ID`, `CDW_LN_ACCT.PROD_CD`, `CDW_PMT_HIST.LN_ACCT_NBR`) are not trimmed; a padded value gets a `KEPT_AS_STORED` line. A padded key is its own record, as in legacy, not a duplicate. A reference that only matches its parent after trimming is an orphan and stops the run. A padded `PMT_SEQ_NBR` cannot derive its `id`, so it gets a logged `ID_GENERATED` | `NullableFieldContractIT` (S5): pads each table's keys with their references, migrates, and compares every endpoint on legacy and modern for the padded and the trimmed ID; padding only a reference must give exactly its `ORPHAN_*` rejections. `MigrationEdgeCaseIT`: `' B-10001'` migrates next to `B-10001` |
 
 **Departures from the specifications (all need approval)**
 
@@ -663,7 +664,7 @@ On the seed data, all 10 IDs are derivable and unique: `2025110001` to `20251100
 - **Per row:** each row where the stored data differs from a straight copy or a standard conversion from `column_mappings.md` gets one line in `migration-changes.csv`:
   - `ID_GENERATED`;
   - `BLANK_TO_NULL` and `TRIMMED`, only for columns the API does not return;
-  - `KEPT_AS_STORED`: a blank or padded value in a column the API returns, stored unchanged (C15);
+  - `KEPT_AS_STORED`: a blank or padded value in a column the API returns (C15), or a padded key or reference (C16), stored unchanged;
   - `REJECTED`, with the reason;
   - `CHILD_OF_REJECTED`;
   - `DUPLICATE_SKIPPED`;
@@ -1255,7 +1256,7 @@ The seed data doesn't cover these, so tests insert legacy rows with `JdbcTemplat
 - amounts with commas, blank, `N/A`, too many decimals, or too large;
 - unknown or `null` status codes;
 - a loan whose borrower or product doesn't exist (orphan);
-- duplicate natural keys, including padded keys such as `' B-10001'`;
+- duplicate natural keys; a padded key such as `' B-10001'` is its own record, kept as stored (C16);
 - a child row whose parent was rejected;
 - every amount at its column scale, for example `originalAmount` = `285000.00` (ID1);
 - payments in different years: legacy lists `12/01/2025` before `01/15/2026`, modern lists them by real date, newest first (ID2). The seed data doesn't cover this case.

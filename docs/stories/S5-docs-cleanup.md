@@ -9,12 +9,13 @@ migration code can be removed cleanly, *so that* the cut-over and the later clea
 
 | Item | Change |
 |---|---|
-| `docs/DATA_SOURCE_MIGRATION_NOTES.md` | New: summary, R1–R4, AS1, TD1, ADR-01 to ADR-20 (decision, alternatives, why), implementation decisions, C1–C15, DV1–DV5, ID1–ID2, KL3–KL9, production blockers, dropped data (KL9), DQ1 baseline, rejection policy, patterns, how to run, evidence, performance, removal and retention |
+| `docs/DATA_SOURCE_MIGRATION_NOTES.md` | New: summary, R1–R4, AS1, TD1, ADR-01 to ADR-20 (decision, alternatives, why), implementation decisions, C1–C16, DV1–DV5, ID1–ID2, KL3–KL9, production blockers, dropped data (KL9), DQ1 baseline, rejection policy, patterns, how to run, evidence, performance, removal and retention |
 | `application.properties` | `app.loan-service.mode=modern` |
 | `legacy.*` (12 classes) | `@Deprecated` only; `LegacyCodeIntegrityTest` ignores that line |
 | `application-test.properties` | Tests run `mode=legacy` unless they set a mode (the default would refuse an empty database) |
 | `LoanServiceApplication` | `--migrate` exits 1 when the build has no migration utility (found by the removal check) |
 | `LoanServiceApplication.withMigrationEnabled` | A restore (`--app.backup.restore-from`) skips Hibernate schema validation unless the operator set `ddl-auto`, so it still works with `mode=modern` when a modern table is damaged; a normal `--migrate` keeps the validation (Devin Review). `MigrateWithModernModeTest` drops a table and restores |
+| C16 (`RowContext.key`/`reference`, mapping, checks I11, D4, DQ-B1) | Keys and references kept exactly as stored, padding logged as `KEPT_AS_STORED`; a padded key is its own record; a reference matching only after trimming is an orphan (Devin Review; Rakhitha chose option B). `NullableFieldContractIT` compares legacy and modern on padded and trimmed IDs |
 | Tests moved into the migration folders | `perf/*` → `migration/perf/`, `ModernPaymentOrderIT` → `migration/regression/`, the `--migrate` test from `ModernModeStartupTest` → `migration/MigrateWithModernModeTest`, `MigrationBoundaryTest` → `migration/`; `application-perf.properties` folded into the benchmark |
 | `ModernApiRegressionIT` | Loads `golden/modern-seed-data.sql` instead of running `--migrate`; `ModernSeedFixtureIT` proves the file equals the `--migrate` output |
 | `MigrationBoundaryTest` | Also checks tests and test resources outside the migration folders |

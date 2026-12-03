@@ -36,11 +36,14 @@ class MigrationEdgeCaseIT extends MigrationTestSupport {
     }
 
     @Test
-    void paddedDuplicateKeyIsSkippedAndTheExactOneKept() {
+    void paddedKeyIsItsOwnRecordAndKeptAsStored() {
         legacyBorrower(" B-10001", "PRI", "ACT", "01/01/1980");
-        assertThat(runner.migrate()).isEqualTo(1);
-        assertThat(runner.lastRun().rejections()).extracting(r -> r.legacyKey() + " " + r.change())
-                .containsExactly("B-10001 DUPLICATE_SKIPPED");
+        assertThat(runner.migrate()).isZero();
+        assertThat(runner.lastRun().rejections()).isEmpty();
+        assertThat(changes("KEPT_AS_STORED")).extracting(c -> c.column() + "=" + c.legacyValue())
+                .containsExactly("BORR_ID= B-10001");
+        assertThat(modern.queryForList("SELECT external_id FROM MODERN.borrowers WHERE TRIM(external_id) = 'B-10001'"
+                + " ORDER BY id", String.class)).containsExactly("B-10001", " B-10001");
     }
 
     @Test

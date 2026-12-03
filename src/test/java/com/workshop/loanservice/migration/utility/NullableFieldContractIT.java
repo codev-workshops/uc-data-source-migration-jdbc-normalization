@@ -34,6 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * utility, then every endpoint is called on the legacy and the modern service and the outputs compared. Only ID1
  * and ID2 may differ. A column the modern schema requires must instead give exactly its MISSING_REQUIRED rejections,
  * and a KL9/D4 stop column must stop the run on that check.
+ * <p>C16: padded natural keys, with their references, are kept as stored, so the API answers the padded and the
+ * trimmed ID exactly as legacy does; a reference that only matches after trimming is an orphan and stops the run.
  */
 class NullableFieldContractIT extends MigrationTestSupport {
 
@@ -132,6 +134,48 @@ class NullableFieldContractIT extends MigrationTestSupport {
         assertThat(apiDiscrepancies()).isEmpty();
     }
 
+    static Stream<Arguments> paddedKeys() {
+        String borrowers = "UPDATE LEGACY.CDW_BORR_MSTR SET BORR_ID = CONCAT(' ', BORR_ID, ' ')";
+        String loanBorrowers = "UPDATE LEGACY.CDW_LN_ACCT SET BORR_ID = CONCAT(' ', BORR_ID, ' ')";
+        String products = "UPDATE LEGACY.CDW_LN_PROD SET PROD_CD = CONCAT(' ', PROD_CD, ' ')";
+        String loanProducts = "UPDATE LEGACY.CDW_LN_ACCT SET PROD_CD = CONCAT(' ', PROD_CD, ' ')";
+        String loans = "UPDATE LEGACY.CDW_LN_ACCT SET LN_ACCT_NBR = CONCAT(' ', LN_ACCT_NBR, ' ')";
+        String paymentLoans = "UPDATE LEGACY.CDW_PMT_HIST SET LN_ACCT_NBR = CONCAT(' ', LN_ACCT_NBR, ' ')";
+        String payments = "UPDATE LEGACY.CDW_PMT_HIST SET PMT_SEQ_NBR = CONCAT(' ', PMT_SEQ_NBR, ' ')";
+        return Stream.of(
+                Arguments.of("borrower keys and references", List.of(borrowers, loanBorrowers), null),
+                Arguments.of("product keys and references", List.of(products, loanProducts), null),
+                Arguments.of("loan keys and references", List.of(loans, paymentLoans), null),
+                Arguments.of("payment keys", List.of(payments), null),
+                Arguments.of("borrower references only", List.of(loanBorrowers), "CDW_LN_ACCT.BORR_ID:ORPHAN_BORROWER"),
+                Arguments.of("product references only", List.of(loanProducts), "CDW_LN_ACCT.PROD_CD:ORPHAN_PRODUCT"),
+                Arguments.of("loan references only", List.of(paymentLoans), "CDW_PMT_HIST.LN_ACCT_NBR:ORPHAN_LOAN"));
+    }
+
+    @ParameterizedTest(name = "padded {0}")
+    @MethodSource("paddedKeys")
+    void paddedKeysKeepTheApiOutput(String name, List<String> updates, String orphan) {
+        updates.forEach(legacy::update);
+        int exit = runner.migrate();
+        MigrationRun run = runner.lastRun();
+        if (orphan != null) {
+            String[] parts = orphan.split("[.:]");
+            assertThat(exit).isNotZero();
+            List<Rejection> rejected = run.rejections().stream().filter(r -> r.change().equals("REJECTED")).toList();
+            assertThat(rejected).isNotEmpty().allSatisfy(r -> {
+                assertThat(r.table()).isEqualTo(parts[0]);
+                assertThat(r.reasons()).containsExactly(parts[1] + ":" + parts[2]);
+            });
+            assertThat(count("borrowers") + count("loan_accounts") + count("loan_products") + count("payments")).isZero();
+            return;
+        }
+        assertThat(exit).as("exit code, errors " + run.errors() + ", rejections " + run.rejections() + ", checks " + checks()).isZero();
+        assertThat(run.rejections()).isEmpty();
+        assertThat(run.checks()).allMatch(CheckResult::passed);
+        assertThat(run.changes()).filteredOn(c -> c.change().equals("KEPT_AS_STORED")).isNotEmpty();
+        assertThat(apiDiscrepancies()).isEmpty();
+    }
+
     private List<String> apiDiscrepancies() {
         LoanOperations modernApi = new LoanService(borrowers, loans, payments);
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
@@ -140,14 +184,19 @@ class NullableFieldContractIT extends MigrationTestSupport {
         List<String> failures = new ArrayList<>();
         compare(comparator, tx, failures, "loans-list", legacyApi::getAllLoans, modernApi::getAllLoans);
         compare(comparator, tx, failures, "borrowers-list", legacyApi::getAllBorrowers, modernApi::getAllBorrowers);
-        for (String id : legacy.queryForList("SELECT LN_ACCT_NBR FROM LEGACY.CDW_LN_ACCT", String.class)) {
+        for (String id : withTrimmed(legacy.queryForList("SELECT LN_ACCT_NBR FROM LEGACY.CDW_LN_ACCT", String.class))) {
             compare(comparator, tx, failures, "loan-" + id, () -> legacyApi.getLoanById(id), () -> modernApi.getLoanById(id));
             compare(comparator, tx, failures, "payments-" + id, () -> legacyApi.getPaymentsByLoan(id), () -> modernApi.getPaymentsByLoan(id));
         }
-        for (String id : legacy.queryForList("SELECT BORR_ID FROM LEGACY.CDW_BORR_MSTR", String.class)) {
+        for (String id : withTrimmed(legacy.queryForList("SELECT BORR_ID FROM LEGACY.CDW_BORR_MSTR", String.class))) {
             compare(comparator, tx, failures, "borrower-" + id, () -> legacyApi.getBorrowerById(id), () -> modernApi.getBorrowerById(id));
         }
         return failures;
+    }
+
+    /** Each stored ID, plus its trimmed form when it is padded: legacy answers that one as unknown. */
+    private static List<String> withTrimmed(List<String> ids) {
+        return ids.stream().flatMap(id -> Stream.of(id, id.strip())).distinct().toList();
     }
 
     private static void compare(ParallelRunComparator comparator, TransactionTemplate tx, List<String> failures,

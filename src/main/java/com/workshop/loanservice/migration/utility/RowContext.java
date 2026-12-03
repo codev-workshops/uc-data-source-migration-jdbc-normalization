@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Reads one legacy row with the strict rules: trims text ({@code TRIMMED}), turns blanks into {@code NULL}
+ * Reads one legacy row with the strict rules: keeps keys and API text as stored (C15, C16), trims other text ({@code TRIMMED}), turns blanks into {@code NULL}
  * ({@code BLANK_TO_NULL}), parses values and collects every reason the row must be rejected. Changes and
  * conversion counts are kept back until the row is actually inserted.
  */
@@ -52,10 +52,30 @@ public class RowContext {
         return value == null ? null : value.toString();
     }
 
-    /** The natural key: trimmed, required. */
+    /** C16: the natural key, required and kept exactly as stored, so a lookup by it matches legacy. */
     public String key(String column, int maxLength) {
-        key = text(column, maxLength, true);
+        key = storedKey(column, maxLength);
         return key;
+    }
+
+    /** C16: a reference to another table's natural key, required and kept exactly as stored (legacy joins match exactly). */
+    public String reference(String column, int maxLength) {
+        return storedKey(column, maxLength);
+    }
+
+    private String storedKey(String column, int maxLength) {
+        String raw = raw(column);
+        if (raw == null || raw.isBlank()) {
+            return missing(column, raw, true);
+        }
+        if (raw.length() > maxLength) {
+            errors.add(new Error(column, raw, "TOO_LONG", "longer than " + maxLength + " characters"));
+            return null;
+        }
+        if (!raw.equals(raw.strip())) {
+            changes.add(new PendingChange(column, raw, raw, "KEPT_AS_STORED"));
+        }
+        return raw;
     }
 
     public String text(String column, int maxLength, boolean required) {

@@ -93,19 +93,19 @@ SELECT 'loan_accounts' AS table_name, l.account_number AS natural_key, 'borrower
   FROM MODERN.loan_accounts l
   JOIN MODERN.borrowers b ON b.id = l.borrower_id
   JOIN MODERN.loan_products p ON p.id = l.product_id
-  JOIN LEGACY.CDW_LN_ACCT a ON TRIM(a.LN_ACCT_NBR) = l.account_number
- WHERE TRIM(a.BORR_ID) <> b.external_id OR TRIM(a.PROD_CD) <> p.code
+  JOIN LEGACY.CDW_LN_ACCT a ON a.LN_ACCT_NBR = l.account_number
+ WHERE a.BORR_ID <> b.external_id OR a.PROD_CD <> p.code
 UNION ALL
 SELECT 'payments', p.payment_id, 'loan differs from legacy'
   FROM MODERN.payments p
   JOIN MODERN.loan_accounts l ON l.id = p.loan_account_id
-  JOIN LEGACY.CDW_PMT_HIST h ON TRIM(h.PMT_SEQ_NBR) = p.payment_id
- WHERE TRIM(h.LN_ACCT_NBR) <> l.account_number
+  JOIN LEGACY.CDW_PMT_HIST h ON h.PMT_SEQ_NBR = p.payment_id
+ WHERE h.LN_ACCT_NBR <> l.account_number
 UNION ALL
 SELECT 'loan_accounts', l.account_number, 'no legacy row'
   FROM MODERN.loan_accounts l
- WHERE NOT EXISTS (SELECT 1 FROM LEGACY.CDW_LN_ACCT a WHERE TRIM(a.LN_ACCT_NBR) = l.account_number)
+ WHERE NOT EXISTS (SELECT 1 FROM LEGACY.CDW_LN_ACCT a WHERE a.LN_ACCT_NBR = l.account_number)
 UNION ALL
 SELECT 'payments', p.payment_id, 'no legacy row'
   FROM MODERN.payments p
- WHERE NOT EXISTS (SELECT 1 FROM LEGACY.CDW_PMT_HIST h WHERE TRIM(h.PMT_SEQ_NBR) = p.payment_id);
+ WHERE NOT EXISTS (SELECT 1 FROM LEGACY.CDW_PMT_HIST h WHERE h.PMT_SEQ_NBR = p.payment_id);

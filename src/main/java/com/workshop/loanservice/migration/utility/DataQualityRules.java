@@ -55,10 +55,10 @@ public class DataQualityRules {
         List<Finding> findings = new ArrayList<>();
         for (Map<String, Object> loan : legacyLoans) {
             String last4 = Objects.toString(loan.get("BORR_SSN_LST4"), "").strip();
-            String phone = phoneByBorrower.getOrDefault(Objects.toString(loan.get("BORR_ID"), "").strip(), "");
+            String phone = phoneByBorrower.getOrDefault(Objects.toString(loan.get("BORR_ID"), ""), "");
             String digits = phone.replaceAll("\\D", "");
             if (!last4.isEmpty() && digits.length() >= 4 && digits.endsWith(last4)) {
-                findings.add(new Finding(SOURCE_ONLY_RULE, "CDW_LN_ACCT", Objects.toString(loan.get("LN_ACCT_NBR"), "").strip(),
+                findings.add(new Finding(SOURCE_ONLY_RULE, "CDW_LN_ACCT", Objects.toString(loan.get("LN_ACCT_NBR"), ""),
                         "BORR_SSN_LST4 equals the phone suffix"));
             }
         }
