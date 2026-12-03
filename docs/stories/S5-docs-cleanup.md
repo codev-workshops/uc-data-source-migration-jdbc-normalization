@@ -36,4 +36,4 @@ clean, so the test moves, the seed fixture and the `--migrate` exit code were ad
 
 ## Test result
 
-`./mvnw clean verify`: 83 unit and 357 integration tests, 0 failures. Regenerate the evidence with the same command.
+`./mvnw clean verify`: 85 unit and 364 integration tests, 0 failures. Regenerate the evidence with the same command.

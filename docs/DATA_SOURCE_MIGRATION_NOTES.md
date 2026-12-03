@@ -635,29 +635,94 @@ borrower and product are loaded as entities.
 
 ## 17. Production removal and retention
 
-Production removal is cut-over plan phase 6 (`docs/architecture/06_PRODUCTION_CUTOVER_PLAN.md`), only after R1 to R4
-pass and KL8 and KL9 are closed. It is not done in this exercise.
+**Documented only (S6); nothing is deleted in this exercise.** The `migration` package, the `legacy` code, the
+`LEGACY` schema, the reports, logs and backups all stay. In production the order is: step 0 (the migration gate), the
+cut-over (`docs/architecture/06_PRODUCTION_CUTOVER_PLAN.md`, phases 1 to 5), step 1 (remove the migration code) and,
+after the rollback window, step 2 (retire legacy). The retention rules (17.4) apply from the first rehearsal on.
 
-**Removing the migration code is a folder delete.** Everything that exists only for the migration is in four folders:
-`src/main/java/com/workshop/loanservice/migration`, `src/main/resources/migration`,
-`src/test/java/com/workshop/loanservice/migration` and `src/test/resources/migration`. `MigrationBoundaryTest` fails the
-build if main code, tests or test resources outside them use the package or its settings. The S5 removal check
-(`docs/test-reports/05-final/README.md`) deleted exactly these folders on a scratch branch: the suite passed in legacy
-and modern mode, `mode=migration` refused to start, and `--migrate` exited 1.
+| Step | When | Who signs | Cut-over plan |
+|---|---|---|---|
+| 0. Production migration gate (R4) | Before the cut-over | Approver, data owner, key owners | Phases 0 to 2 |
+| 1. Remove the migration code | Cut-over verified: production `--migrate` flawless, parallel run with zero discrepancies (R3), `mode=modern` stable through hypercare | Approver | Phase 6.1 |
+| 2. Retire legacy | The rollback window has ended | Approver | Phase 6.3 |
 
-**Left behind by the folder delete, to remove in the same change:**
-- the `MIGRATION` value of `LoanServiceMode` and its branch in `LoanServiceSelectionConfig`;
-- the `--migrate` branch, `runMigration` and `withMigrationEnabled` in `LoanServiceApplication`;
-- the `spring.config.import=optional:classpath:migration/migration.properties` line in `application.properties`;
-- `golden/modern-seed-data.sql` stays as the modern regression fixture.
+### 17.1 Step 0: production migration gate (R4)
 
-**Removed later, after the rollback window closes:** the `legacy` package (`@Deprecated`), `LegacyDataSourceConfig`,
-the `LEGACY` schema and the legacy seed scripts, `mode=legacy`, and the legacy-only tests. `LEGACY` is archived and
-verified first, and never dropped while KL9 is open.
+1. **Close the production blockers** (section 9): KL8 (SSN encryption) with the key owners, and KL9 (dropped data
+   that cannot be recreated, section 10) with the data owner. A drop made by mistake is fixed with a Flyway `V2` and a
+   mapping change before the first rehearsal.
+2. **Suggested: retention purge.** Purge legacy data whose retention period has expired, in the legacy system under
+   its own approved retention process with a backup first. Never with the migration utility, which doesn't write to
+   legacy (I8). Less irrelevant old data means a faster migration and fewer rejections to review.
+3. **Rehearse on a copy of production** in a non-production environment: `--migrate` (section 14.2). For every
+   error, rejection or change-log line: fix the mapping or the data at the source, or record an approved decision
+   (R4 rejection policy, section 12). Repeat until a run is flawless: exit 0, no rejections, I1 to I11 and DQ1 pass,
+   and every `ID_GENERATED`, `BLANK_TO_NULL`, `TRIMMED` and `KEPT_AS_STORED` line reviewed and accepted.
+4. **Parallel run on that copy** (`mode=migration`, all four routes) with zero `MIGRATION_DISCREPANCY` errors (R3).
+5. **Performance:** run the S4B benchmark (section 16) in the same rehearsal environment and size the cut-over window
+   from the rehearsal timings.
+6. **Cut-over day:** the real run must be flawless too. Any error means restore from the backup (L2) and no go-live.
+7. Archive every rehearsal's evidence (17.4).
 
-**Kept:** the reports, change logs and backups of the production run, for the audit retention period.
+### 17.2 Step 1: remove the migration code
 
-**Suggested before the production migration (retention purge):** purge legacy data whose retention period has
-expired, in the legacy system under its own approved retention process with a backup first (never by the migration
-utility, which doesn't write to legacy, I8). This reduces the chance of irrelevant old data slowing or failing the
-migration and cuts the number of rejections to review.
+**Backed by the S5 removal check** (`docs/test-reports/05-final/README.md`): deleting only the four folders compiled,
+passed the suite (58 unit, 41 integration tests), kept the legacy replay exact and the modern regression ID1-only, and
+the jar refused `mode=migration`, exited 1 on `--migrate` and kept port 8081 closed.
+
+1. Tag the release that ran the cut-over; it is the redeploy fallback (L3).
+2. Copy `src/main/resources/migration/sql/reconciliation.sql` to `docs/reconciliation.sql`: the queries behind the
+   checks stay readable for audit.
+3. Delete the four folders in one change: `src/main/java/com/workshop/loanservice/migration`,
+   `src/main/resources/migration`, `src/test/java/com/workshop/loanservice/migration` and
+   `src/test/resources/migration`. `MigrationBoundaryTest` guarantees nothing outside them uses them.
+4. In the same change, remove what only made sense during the migration:
+   - the `MIGRATION` value of `LoanServiceMode` and its branch in `LoanServiceSelectionConfig`;
+   - `migration` in the `DataSourceConfig` validation rule (it then validates in `mode=modern` only);
+   - `withMigrationEnabled` in `LoanServiceApplication` and the `fail-on-empty-modern` switch it sets;
+   - the `spring.config.import=optional:classpath:migration/migration.properties` line in `application.properties`.
+   
+   **Keep** the `--migrate` branch of `LoanServiceApplication`, which exits 1 ("this build has no migration utility"):
+   without it, a leftover `--migrate` in a script would start the web server instead of failing.
+5. **Keep** `src/test/resources/golden/modern-seed-data.sql`: `ModernApiRegressionIT` loads it, and it becomes the
+   source of the dev seed after step 2 (section 14.3).
+6. Check: `./mvnw clean verify` passes; `ModernApiRegressionIT` (`mode=modern`) differs only by ID1/ID2;
+   `ApiRegressionIT` (`mode=legacy`) is still exact; `mode=migration` fails startup; port 8081 is not opened;
+   `--migrate` exits 1. Expected diff: the four folders, the four items above and `docs/`.
+7. Record the change in `docs/CHANGELOG.md`.
+
+### 17.3 Step 2: retire legacy
+
+Only when the approver closes the rollback window, KL9 is closed, and `LEGACY` has been archived with a verified
+backup (17.4). Until then `mode=legacy` is the rollback path (L3).
+
+1. Remove the legacy code: `legacy.*` (the 12 `@Deprecated` classes, including `LegacyDataSourceConfig` and
+   `LegacySeedInitializer`), `schema-legacy.sql`, `data-legacy.sql` and the `app.datasource.legacy.*` properties.
+2. Remove the mode switch: `LoanServiceMode`, `LoanServiceSelectionConfig` and `app.loan-service.mode`; the modern
+   `service.LoanService` becomes the only `LoanOperations` bean, and the empty-database startup check moves with it.
+3. Remove the legacy-only tests: `LegacyModeWithoutMigrationTest`, `LegacyBoundaryTest`, `LegacyCodeIntegrityTest`
+   with `golden/legacy-integrity*.sha256`, `LegacyPathWiringTest`, `LegacyAdapterDelegationTest`,
+   `LegacyDataBaselineIT` and `ApiRegressionIT` (the legacy replay); update `Task5ConfigurationTest` and the
+   `mode=legacy` default in `application-test.properties`.
+4. **Keep** the golden API files and `allowed-differences.json`: `ModernApiRegressionIT` still compares modern with
+   the S0 "before" on every build, so the contract stays guarded with legacy gone.
+5. Seed new dev and test databases from the modern seed script (section 14.3); production is never seeded.
+6. Drop the `LEGACY` schema. Never before the archive is verified, never while KL9 is open.
+7. Check: `./mvnw clean verify` passes and `ModernApiRegressionIT` differs only by ID1/ID2. This reaches the final
+   architecture (`docs/architecture/03_FINAL_ARCHITECTURE.md`). Record it in `docs/CHANGELOG.md`.
+
+### 17.4 Retention
+
+Nothing below is ever deleted by the application. The audit log is never rotated.
+
+| Evidence | Where | Rule |
+|---|---|---|
+| API baseline (the "before") and golden files | `docs/test-reports/00-baseline/`, `src/test/resources/golden/` | In git. Never deleted or re-recorded, also after steps 1 and 2 |
+| Committed summaries | `docs/test-reports/02-migration/seed-run/`, `04-final/`, `04b-performance/`, `05-final/`, `docs/stories/`, this file, `docs/CHANGELOG.md` | In git, kept |
+| Per-build reports (payloads, diffs, JUnit XML) | `target/` | Regenerated by every build, not committed (evidence policy, S4). Archive the release build's copy with the release |
+| Rehearsal and production run evidence | `migration-reports/<run>/` (report, change log, `migration.log`, backup manifest), `backups/<run>/` with manifests, `logs/migration-audit.log` | Not in git (`.gitignore`): they hold production data, and the backups are unmasked. Archive every run to the release's access-controlled evidence store |
+| Parallel-run evidence | `MIGRATION_DISCREPANCY` and `ParallelRunMetrics` log lines | Archive with the release: they are the evidence for GO / NO-GO 2 |
+| `LEGACY` schema | Production database | Archived with a verified backup before step 2. Never dropped while KL9 is open |
+
+**Retention period:** not set in this exercise. The data owner and compliance set it for the archived run evidence
+and the `LEGACY` archive before the first rehearsal; until then nothing is deleted.

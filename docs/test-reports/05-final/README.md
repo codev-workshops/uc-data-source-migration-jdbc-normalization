@@ -6,7 +6,7 @@ and nothing is cleaned up. Payloads and diffs are not committed; `./mvnw clean v
 
 ## Full suite on the S5 branch
 
-- `./mvnw clean verify`: 83 unit and 357 integration tests, 0 failures.
+- `./mvnw clean verify`: 85 unit and 364 integration tests, 0 failures.
 - **Legacy replay after `@Deprecated`:** `ApiRegressionIT` (`mode=legacy`, exact): 20/20 identical to the S0 baseline.
   `LegacyCodeIntegrityTest` still matches `main` (it ignores `package`, `import` and `@Deprecated` lines).
 - **Modern regression:** `ModernApiRegressionIT` (`mode=modern`, approved): 20/20, only the 15 ID1 scale changes.

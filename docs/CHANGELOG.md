@@ -8,6 +8,13 @@ Newest entries first.
 
 ---
 
+## S6: production removal and retention, documented only (`feature/rakhitha/s6-production-removal-doc`)
+
+The steps for production are written down, and nothing is deleted in this exercise:
+`docs/DATA_SOURCE_MIGRATION_NOTES.md` section 17 covers the migration gate before the cut-over (step 0), removing the
+migration code once the cut-over is verified (step 1, backed by the S5 removal check), retiring legacy after the
+rollback window (step 2), and what evidence is kept and where. Details: `docs/stories/S6-production-removal-doc.md`.
+
 ## S5: migration notes, modern default and removal check (`feature/rakhitha/s5-docs-cleanup`)
 
 `docs/DATA_SOURCE_MIGRATION_NOTES.md` records every decision with its reasoning, the limitations, the production

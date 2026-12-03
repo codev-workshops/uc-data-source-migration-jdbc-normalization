@@ -126,10 +126,12 @@ Zero discrepancies across the agreed observation period, metrics within limits, 
 
 ## 9. Phase 6: Close-out
 
+The detailed steps, checks and retention rules are in `docs/DATA_SOURCE_MIGRATION_NOTES.md`, section 17.
+
 | # | Step |
 |---|---|
 | 6.1 | Delete the `migration` folders in one step (package, resources, tests), after archiving `reconciliation.sql` to `docs/`; suite and regression pass in `mode=modern`; port 8081 no longer opens |
-| 6.2 | Archive and retain: `docs/test-reports/**`, golden files, backups with manifests, `logs/migration-audit.log`, every rehearsal's evidence |
+| 6.2 | Archive and retain: `docs/test-reports/**`, golden files, backups with manifests, migration reports, `logs/migration-audit.log`, the parallel-run logs, every rehearsal's evidence (notes section 17.4) |
 | 6.3 | When the rollback window ends (approver signs): archive the `LEGACY` schema with a verified backup, then remove `legacy.*`, `schema-legacy.sql`, `data-legacy.sql`, the legacy data source, `LoanServiceSelectionConfig` and `app.loan-service.mode`; drop `LEGACY`. Suite and modern regression pass. This reaches the final architecture |
 
 ## 10. Rollback summary
