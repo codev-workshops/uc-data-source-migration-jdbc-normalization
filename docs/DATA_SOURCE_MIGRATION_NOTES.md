@@ -602,6 +602,80 @@ gets its data directly in the modern schema:
   loaded only outside production, for example `db/dev-seed/V2__dev_seed.sql` on a dev-only Flyway location.
 - **Production:** never seeded. It keeps the migrated data, and restores come from the normal database backups.
 
+### 14.4 Switching the data source at runtime (parallel run)
+
+`mode=migration` serves every request through one of four routes, and the route can be changed while the server runs,
+with no restart. Use it after `--migrate`, for the parallel run (cut-over plan phase 4). Every route returns the
+response of one side, unchanged; the routes that call both sides compare them.
+
+| Route | Calls | Returns | Use |
+|---|---|---|---|
+| `LEGACY_ONLY` (start) | legacy | legacy | Starting point and instant rollback |
+| `BOTH_RETURN_LEGACY` | both | legacy | Shadow run: callers get legacy, modern is compared |
+| `BOTH_RETURN_MODERN` | both | modern | Callers get modern, legacy is still compared |
+| `MODERN_ONLY` | modern | modern | Last step before `mode=modern` |
+
+**1. Start the server with the switch turned on:**
+
+```bash
+java -jar target/loan-service-1.0.0.jar --app.loan-service.mode=migration \
+     --app.loan-service.runtime-switch.enabled=true
+```
+
+The API stays on port 8080. The admin page and its API open on `127.0.0.1:8081` only: the API is not served on 8081
+and the admin paths are not served on 8080 (both 404). Without `runtime-switch.enabled=true` the route is fixed at
+the startup value (`app.loan-service.migration.route`, default `LEGACY_ONLY`) and port 8081 stays closed.
+
+**2. Get the token.** The server prints a new random token at every start, once, as a `WARN` line:
+
+```
+Migration admin token (needed on the admin page): 745ba964f3c9a20e3a47600702586574
+```
+
+Every change (`POST`) needs it, plus an `Origin` of `http://127.0.0.1:8081` or `http://localhost:8081`. Anything
+else gets 403 and is written to the audit log. Reading (`GET`) needs no token.
+
+**3a. Switch on the admin page:** open `http://127.0.0.1:8081/admin/admin.html` on the server itself, paste the token
+and click a route. The page also shows the metrics, the integrity checks and the last 50 audit entries.
+
+**3b. Or switch with `curl`** (on the server; `T` is the token):
+
+```bash
+curl http://127.0.0.1:8081/admin/loan-service/route                       # current route and the four routes
+curl -H "Origin: http://127.0.0.1:8081" -d "route=BOTH_RETURN_LEGACY&token=$T" \
+     http://127.0.0.1:8081/admin/loan-service/route                       # switch; returns the new route
+curl http://127.0.0.1:8081/admin/loan-service/metrics                     # mismatches, errors, timings per route
+curl -H "Origin: http://127.0.0.1:8081" -d "token=$T" http://127.0.0.1:8081/admin/loan-service/metrics/reset
+curl -H "Origin: http://127.0.0.1:8081" -d "token=$T" http://127.0.0.1:8081/admin/integrity/run   # KL9, D4, I1-I11, DQ1
+curl http://127.0.0.1:8081/admin/audit                                    # last 50 admin actions
+```
+
+An unknown route name gets 400 and changes nothing.
+
+**4. Watch the comparison.** On the routes that call both sides:
+- an unapproved difference is an `ERROR` line from the logger `MIGRATION_DISCREPANCY` with `op`, `key`, `route`,
+  `path`, both values (masked where sensitive) and its `category`, counted in `mismatches`;
+- a different outcome (one side throws and the other doesn't, or they throw different errors) is an `ERROR` line with
+  `category=OUTCOME_CHANGED`. The caller still gets the returned side's response or error unchanged;
+- any `ERROR` line from `MIGRATION_DISCREPANCY` is a stop (R3);
+- an approved ID1/ID2 difference is an `INFO` line with `APPROVED_DIFFERENCE` and its rule, counted as
+  `approvedDifferences`, for example
+  `APPROVED_DIFFERENCE op=getLoanById key=LN-2019-00142 route=BOTH_RETURN_LEGACY rule=ID1 path=$.originalAmount legacy=285000 modern=285000.00`;
+- the metrics (calls, errors, min/avg/p95/max in ms per side and operation) are also logged on reset and at shutdown.
+
+The integrity run reads both schemas and writes nothing; 409 means a run is already in progress.
+
+**5. Roll back.** Switch to `LEGACY_ONLY` (or `BOTH_RETURN_LEGACY`): the next request is answered by legacy. A restart
+also returns to the startup route, because the route is held in memory. To leave the parallel run, restart with
+`mode=legacy` (rollback) or `mode=modern` (cut-over); both close port 8081.
+
+**Audit.** Every route change, metrics reset, integrity run and rejected attempt is written with the caller address
+to `./logs/migration-audit.log` (never rotated) and shown at `/admin/audit`.
+
+Checked on the packaged jar after `--migrate` on the seed: every command above, the 403 without `Origin`, the 400
+for an unknown route, the 404s across the two ports, and the `APPROVED_DIFFERENCE` line for one loan read on
+`BOTH_RETURN_LEGACY`.
+
 ## 15. Evidence
 
 | Evidence | Where |

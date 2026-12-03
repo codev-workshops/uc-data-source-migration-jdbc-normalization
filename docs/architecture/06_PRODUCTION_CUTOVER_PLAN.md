@@ -105,6 +105,8 @@ All of Phases 0 to 2 pass, evidence archived, approver signs.
 
 ## 7. Phase 4: Parallel run in production
 
+How to start the parallel run, get the admin token and switch routes: `docs/DATA_SOURCE_MIGRATION_NOTES.md`, section 14.4.
+
 | Stage | Route | Stop condition → action |
 |---|---|---|
 | 4.1 | `mode=migration`, `LEGACY_ONLY` | Any regression → `mode=legacy` |

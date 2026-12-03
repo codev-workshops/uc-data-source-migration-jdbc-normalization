@@ -13,6 +13,12 @@ Newest entries first.
 The planning pre-check (proposal 7.9) is committed as `docs/seed-precheck/analyze_seed.py` with its output. It is
 planning evidence, not part of the build; it predates C15 and C16, which doesn't change its result on the seed.
 
+## Runtime switch how-to (`feature/rakhitha/runtime-switch-howto`)
+
+The migration notes (section 14.4) now explain how to switch between legacy and modern while the server runs: starting
+the parallel run, the startup token, the admin page and the `curl` calls, reading the discrepancy logs and metrics,
+the integrity checks, the audit log and rollback. Every command was run on the packaged jar. Docs only.
+
 ## S6: production removal and retention, documented only (`feature/rakhitha/s6-production-removal-doc`)
 
 The steps for production are written down, and nothing is deleted in this exercise:
