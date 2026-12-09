@@ -7,14 +7,21 @@ import com.workshop.loanservice.entity.LegacyBorrower;
 import com.workshop.loanservice.entity.LegacyLoanAccount;
 import com.workshop.loanservice.entity.LegacyLoanProduct;
 import com.workshop.loanservice.entity.LegacyPayment;
+import com.workshop.loanservice.exception.LoanNotFoundException;
 import com.workshop.loanservice.repository.LegacyBorrowerRepository;
 import com.workshop.loanservice.repository.LegacyLoanAccountRepository;
 import com.workshop.loanservice.repository.LegacyLoanProductRepository;
 import com.workshop.loanservice.repository.LegacyPaymentRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -87,11 +94,47 @@ public class LoanService {
         return dto;
     }
 
-    public List<PaymentDto> getPaymentsByLoan(String loanAccountNumber) {
-        return paymentRepository.findByLoanAccountNumberOrderByPaymentDateDesc(loanAccountNumber)
-                .stream()
-                .map(this::toPaymentDto)
-                .collect(Collectors.toList());
+    public Page<PaymentDto> getPaymentsByLoan(
+            String loanAccountNumber,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String type,
+            Pageable pageable) {
+        loanAccountRepository.findById(loanAccountNumber)
+                .orElseThrow(() -> new LoanNotFoundException(loanAccountNumber));
+
+        String normalizedType = normalizePaymentType(type);
+        Pageable effectivePageable = withDefaultPaymentSort(pageable);
+        String from = fromDate != null ? fromDate.toString() : null;
+        String to = toDate != null ? toDate.toString() : null;
+
+        return paymentRepository
+                .findFilteredPayments(loanAccountNumber, normalizedType, from, to, effectivePageable)
+                .map(this::toPaymentDto);
+    }
+
+    private Pageable withDefaultPaymentSort(Pageable pageable) {
+        Sort defaultSort = Sort.by(Sort.Direction.DESC, "paymentDate");
+        if (pageable == null || pageable.isUnpaged()) {
+            return PageRequest.of(0, 20, defaultSort);
+        }
+        if (pageable.getSort().isUnsorted()) {
+            return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), defaultSort);
+        }
+        return pageable;
+    }
+
+    private String normalizePaymentType(String type) {
+        if (type == null || type.isBlank()) {
+            return null;
+        }
+        return switch (type.trim().toUpperCase(Locale.ROOT)) {
+            case "REG", "REGULAR" -> "REG";
+            case "EXT", "EXTRA" -> "EXT";
+            case "PRT", "PARTIAL" -> "PRT";
+            case "PRE", "PREPAYMENT" -> "PRE";
+            default -> throw new IllegalArgumentException("Unknown payment type: " + type);
+        };
     }
 
     // =========================================================================
