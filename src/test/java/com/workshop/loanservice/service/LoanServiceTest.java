@@ -10,14 +10,11 @@ import com.workshop.loanservice.repository.LegacyLoanProductRepository;
 import com.workshop.loanservice.repository.LegacyPaymentRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
@@ -27,9 +24,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -64,22 +58,22 @@ class LoanServiceTest {
     }
 
     @Test
-    void getPaymentsByLoan_normalizesExpandedTypeAndMapsDtos() {
+    void getPaymentsByLoan_normalizesExpandedTypeFiltersDatesAndMapsDtos() {
         when(loanAccountRepository.findById("LN-2019-00142")).thenReturn(Optional.of(new LegacyLoanAccount()));
 
-        LegacyPayment entity = samplePaymentEntity();
-        Pageable requested = PageRequest.of(0, 5);
-        when(paymentRepository.findFilteredPayments(
-                eq("LN-2019-00142"), eq("REG"), eq("2025-11-01"), eq("2025-12-31"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(entity), requested, 1));
+        LegacyPayment dec = paymentEntity("PMT-2025120001", "12/15/2025", "1,487.02", "0.00", "REG", "PST");
+        LegacyPayment oct = paymentEntity("PMT-2025100001", "10/15/2025", "1,487.02", "0.00", "REG", "PST");
+        when(paymentRepository.findByLoanAccountNumberAndTypeCode("LN-2019-00142", "REG"))
+                .thenReturn(List.of(dec, oct));
 
         Page<PaymentDto> result = loanService.getPaymentsByLoan(
                 "LN-2019-00142",
                 LocalDate.of(2025, 11, 1),
                 LocalDate.of(2025, 12, 31),
                 "Regular",
-                requested);
+                PageRequest.of(0, 5));
 
+        verify(paymentRepository).findByLoanAccountNumberAndTypeCode("LN-2019-00142", "REG");
         assertThat(result.getTotalElements()).isEqualTo(1);
         assertThat(result.getContent()).hasSize(1);
         PaymentDto dto = result.getContent().get(0);
@@ -93,23 +87,17 @@ class LoanServiceTest {
         assertThat(dto.getLateFee()).isEqualByComparingTo(new BigDecimal("0.00"));
         assertThat(dto.getType()).isEqualTo("Regular");
         assertThat(dto.getStatus()).isEqualTo("Posted");
-
-        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(paymentRepository).findFilteredPayments(
-                eq("LN-2019-00142"), eq("REG"), eq("2025-11-01"), eq("2025-12-31"), pageableCaptor.capture());
-        assertThat(pageableCaptor.getValue().getSort())
-                .isEqualTo(Sort.by(Sort.Direction.DESC, "paymentDate"));
     }
 
     @Test
     void getPaymentsByLoan_acceptsLegacyTypeCode() {
         when(loanAccountRepository.findById("LN-2019-00142")).thenReturn(Optional.of(new LegacyLoanAccount()));
-        when(paymentRepository.findFilteredPayments(eq("LN-2019-00142"), eq("EXT"), isNull(), isNull(), any(Pageable.class)))
-                .thenReturn(Page.empty());
+        when(paymentRepository.findByLoanAccountNumberAndTypeCode("LN-2019-00142", "EXT"))
+                .thenReturn(List.of());
 
         loanService.getPaymentsByLoan("LN-2019-00142", null, null, "EXT", PageRequest.of(0, 10));
 
-        verify(paymentRepository).findFilteredPayments(eq("LN-2019-00142"), eq("EXT"), isNull(), isNull(), any(Pageable.class));
+        verify(paymentRepository).findByLoanAccountNumberAndTypeCode("LN-2019-00142", "EXT");
     }
 
     @Test
@@ -124,30 +112,74 @@ class LoanServiceTest {
     }
 
     @Test
-    void getPaymentsByLoan_preservesExplicitSort() {
+    void getPaymentsByLoan_defaultSortOrdersDatesChronologicallyAcrossYears() {
         when(loanAccountRepository.findById("LN-2019-00142")).thenReturn(Optional.of(new LegacyLoanAccount()));
-        Sort customSort = Sort.by(Sort.Direction.ASC, "paymentDate");
-        Pageable customPageable = PageRequest.of(1, 5, customSort);
-        when(paymentRepository.findFilteredPayments(eq("LN-2019-00142"), isNull(), isNull(), isNull(), eq(customPageable)))
-                .thenReturn(Page.empty(customPageable));
+        LegacyPayment dec2025 = paymentEntity("PMT-2025120001", "12/15/2025", "1,487.02", "0.00", "REG", "PST");
+        LegacyPayment jan2026 = paymentEntity("PMT-2026010001", "01/15/2026", "1,487.02", "0.00", "REG", "PST");
+        when(paymentRepository.findByLoanAccountNumber("LN-2019-00142"))
+                .thenReturn(List.of(dec2025, jan2026));
 
-        loanService.getPaymentsByLoan("LN-2019-00142", null, null, null, customPageable);
+        Page<PaymentDto> firstPage = loanService.getPaymentsByLoan(
+                "LN-2019-00142", null, null, null, PageRequest.of(0, 1));
 
-        verify(paymentRepository).findFilteredPayments(eq("LN-2019-00142"), isNull(), isNull(), isNull(), eq(customPageable));
+        assertThat(firstPage.getTotalElements()).isEqualTo(2);
+        assertThat(firstPage.getTotalPages()).isEqualTo(2);
+        assertThat(firstPage.getContent()).extracting(PaymentDto::getPaymentId)
+                .containsExactly("PMT-2026010001");
     }
 
-    private LegacyPayment samplePaymentEntity() {
+    @Test
+    void getPaymentsByLoan_sortsByDtoFieldsAndNumericAmounts() {
+        when(loanAccountRepository.findById("LN-2019-00142")).thenReturn(Optional.of(new LegacyLoanAccount()));
+        LegacyPayment fee105 = paymentEntity("PMT-B", "12/15/2025", "1,487.02", "105.00", "EXT", "PND");
+        LegacyPayment fee95 = paymentEntity("PMT-A", "11/15/2025", "950.00", "95.00", "REG", "PST");
+        when(paymentRepository.findByLoanAccountNumber("LN-2019-00142"))
+                .thenReturn(List.of(fee105, fee95));
+
+        Page<PaymentDto> byLateFee = loanService.getPaymentsByLoan(
+                "LN-2019-00142", null, null, null, PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "lateFee")));
+        assertThat(byLateFee.getContent()).extracting(PaymentDto::getPaymentId)
+                .containsExactly("PMT-A", "PMT-B");
+
+        Page<PaymentDto> byPaymentId = loanService.getPaymentsByLoan(
+                "LN-2019-00142", null, null, null, PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "paymentId")));
+        assertThat(byPaymentId.getContent()).extracting(PaymentDto::getPaymentId)
+                .containsExactly("PMT-B", "PMT-A");
+
+        Page<PaymentDto> byType = loanService.getPaymentsByLoan(
+                "LN-2019-00142", null, null, null, PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "type")));
+        assertThat(byType.getContent()).extracting(PaymentDto::getType)
+                .containsExactly("Extra", "Regular");
+
+        Page<PaymentDto> byStatus = loanService.getPaymentsByLoan(
+                "LN-2019-00142", null, null, null, PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "status")));
+        assertThat(byStatus.getContent()).extracting(PaymentDto::getStatus)
+                .containsExactly("Pending", "Posted");
+    }
+
+    @Test
+    void getPaymentsByLoan_unsupportedSortProperty_throwsIllegalArgumentException() {
+        when(loanAccountRepository.findById("LN-2019-00142")).thenReturn(Optional.of(new LegacyLoanAccount()));
+
+        assertThatThrownBy(() -> loanService.getPaymentsByLoan(
+                "LN-2019-00142", null, null, null, PageRequest.of(0, 10, Sort.by("unknownField"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Unsupported sort property: unknownField");
+    }
+
+    private LegacyPayment paymentEntity(
+            String seqNbr, String date, String total, String lateFee, String typeCode, String statusCode) {
         LegacyPayment pmt = new LegacyPayment();
-        pmt.setPaymentSequenceNumber("PMT-2025120001");
+        pmt.setPaymentSequenceNumber(seqNbr);
         pmt.setLoanAccountNumber("LN-2019-00142");
-        pmt.setPaymentDate("12/15/2025");
-        pmt.setTotalAmount("1,487.02");
+        pmt.setPaymentDate(date);
+        pmt.setTotalAmount(total);
         pmt.setPrincipalAmount("456.78");
         pmt.setInterestAmount("1,074.69");
         pmt.setEscrowAmount("355.55");
-        pmt.setLateFee("0.00");
-        pmt.setTypeCode("REG");
-        pmt.setStatusCode("PST");
+        pmt.setLateFee(lateFee);
+        pmt.setTypeCode(typeCode);
+        pmt.setStatusCode(statusCode);
         return pmt;
     }
 }

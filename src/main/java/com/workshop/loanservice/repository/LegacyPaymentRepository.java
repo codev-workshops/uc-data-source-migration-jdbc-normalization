@@ -15,6 +15,8 @@ public interface LegacyPaymentRepository extends JpaRepository<LegacyPayment, St
 
     List<LegacyPayment> findByLoanAccountNumber(String loanAccountNumber);
 
+    List<LegacyPayment> findByLoanAccountNumberAndTypeCode(String loanAccountNumber, String typeCode);
+
     List<LegacyPayment> findByLoanAccountNumberOrderByPaymentDateDesc(String loanAccountNumber);
 
     Page<LegacyPayment> findByLoanAccountNumber(String loanAccountNumber, Pageable pageable);
