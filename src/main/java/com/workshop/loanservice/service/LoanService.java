@@ -7,14 +7,24 @@ import com.workshop.loanservice.entity.LegacyBorrower;
 import com.workshop.loanservice.entity.LegacyLoanAccount;
 import com.workshop.loanservice.entity.LegacyLoanProduct;
 import com.workshop.loanservice.entity.LegacyPayment;
+import com.workshop.loanservice.exception.LoanNotFoundException;
 import com.workshop.loanservice.repository.LegacyBorrowerRepository;
 import com.workshop.loanservice.repository.LegacyLoanAccountRepository;
 import com.workshop.loanservice.repository.LegacyLoanProductRepository;
 import com.workshop.loanservice.repository.LegacyPaymentRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -87,11 +97,122 @@ public class LoanService {
         return dto;
     }
 
-    public List<PaymentDto> getPaymentsByLoan(String loanAccountNumber) {
-        return paymentRepository.findByLoanAccountNumberOrderByPaymentDateDesc(loanAccountNumber)
-                .stream()
+    private static final DateTimeFormatter LEGACY_DATE_FORMAT = DateTimeFormatter.ofPattern("MM/dd/yyyy");
+
+    public Page<PaymentDto> getPaymentsByLoan(
+            String loanAccountNumber,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String type,
+            Pageable pageable) {
+        loanAccountRepository.findById(loanAccountNumber)
+                .orElseThrow(() -> new LoanNotFoundException(loanAccountNumber));
+
+        String normalizedType = normalizePaymentType(type);
+        Pageable effectivePageable = withDefaultPaymentSort(pageable);
+        Comparator<PaymentDto> comparator = buildPaymentComparator(effectivePageable.getSort());
+
+        List<LegacyPayment> payments = normalizedType != null
+                ? paymentRepository.findByLoanAccountNumberAndTypeCode(loanAccountNumber, normalizedType)
+                : paymentRepository.findByLoanAccountNumber(loanAccountNumber);
+
+        List<PaymentDto> filteredAndSorted = payments.stream()
+                .filter(pmt -> isWithinDateRange(pmt.getPaymentDate(), fromDate, toDate))
                 .map(this::toPaymentDto)
+                .sorted(comparator)
                 .collect(Collectors.toList());
+
+        int total = filteredAndSorted.size();
+        int start = (int) Math.min(effectivePageable.getOffset(), total);
+        int end = Math.min(start + effectivePageable.getPageSize(), total);
+        return new PageImpl<>(filteredAndSorted.subList(start, end), effectivePageable, total);
+    }
+
+    private Pageable withDefaultPaymentSort(Pageable pageable) {
+        Sort defaultSort = Sort.by(Sort.Direction.DESC, "paymentDate");
+        if (pageable == null || pageable.isUnpaged()) {
+            return PageRequest.of(0, 20, defaultSort);
+        }
+        if (pageable.getSort().isUnsorted()) {
+            return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), defaultSort);
+        }
+        return pageable;
+    }
+
+    private boolean isWithinDateRange(String legacyDate, LocalDate fromDate, LocalDate toDate) {
+        if (fromDate == null && toDate == null) {
+            return true;
+        }
+        LocalDate parsed = parseLegacyDate(legacyDate);
+        if (parsed == null) {
+            return false;
+        }
+        if (fromDate != null && parsed.isBefore(fromDate)) {
+            return false;
+        }
+        return toDate == null || !parsed.isAfter(toDate);
+    }
+
+    private LocalDate parseLegacyDate(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return LocalDate.parse(value.trim(), LEGACY_DATE_FORMAT);
+    }
+
+    private Comparator<PaymentDto> buildPaymentComparator(Sort sort) {
+        Comparator<PaymentDto> combined = null;
+        for (Sort.Order order : sort) {
+            Comparator<PaymentDto> fieldComparator = comparatorForProperty(order.getProperty());
+            if (order.isDescending()) {
+                fieldComparator = fieldComparator.reversed();
+            }
+            combined = combined == null ? fieldComparator : combined.thenComparing(fieldComparator);
+        }
+        return combined != null
+                ? combined
+                : Comparator.comparing(dto -> parseLegacyDate(dto.getPaymentDate()),
+                        Comparator.nullsLast(Comparator.reverseOrder()));
+    }
+
+    private Comparator<PaymentDto> comparatorForProperty(String property) {
+        return switch (property) {
+            case "paymentDate" -> Comparator.comparing(
+                    dto -> parseLegacyDate(dto.getPaymentDate()),
+                    Comparator.nullsLast(Comparator.naturalOrder()));
+            case "paymentId", "paymentSequenceNumber" -> Comparator.comparing(
+                    PaymentDto::getPaymentId, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "loanAccountNumber" -> Comparator.comparing(
+                    PaymentDto::getLoanAccountNumber, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "totalAmount" -> Comparator.comparing(
+                    PaymentDto::getTotalAmount, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "principalAmount" -> Comparator.comparing(
+                    PaymentDto::getPrincipalAmount, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "interestAmount" -> Comparator.comparing(
+                    PaymentDto::getInterestAmount, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "escrowAmount" -> Comparator.comparing(
+                    PaymentDto::getEscrowAmount, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "lateFee" -> Comparator.comparing(
+                    PaymentDto::getLateFee, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "type", "typeCode" -> Comparator.comparing(
+                    PaymentDto::getType, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "status", "statusCode" -> Comparator.comparing(
+                    PaymentDto::getStatus, Comparator.nullsLast(Comparator.naturalOrder()));
+            default -> throw new IllegalArgumentException("Unsupported sort property: " + property);
+        };
+    }
+
+    private String normalizePaymentType(String type) {
+        if (type == null || type.isBlank()) {
+            return null;
+        }
+        return switch (type.trim().toUpperCase(Locale.ROOT)) {
+            case "REG", "REGULAR" -> "REG";
+            case "EXT", "EXTRA" -> "EXT";
+            case "PRT", "PARTIAL" -> "PRT";
+            case "PRE", "PREPAYMENT" -> "PRE";
+            default -> throw new IllegalArgumentException("Unknown payment type: " + type);
+        };
     }
 
     // =========================================================================
