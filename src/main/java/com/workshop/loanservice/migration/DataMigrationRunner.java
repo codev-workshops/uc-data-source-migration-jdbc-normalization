@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 
@@ -22,26 +24,32 @@ public class DataMigrationRunner implements SmartInitializingSingleton {
     private final DataMigrationService migrationService;
     private final MigrationValidator validator;
     private final boolean failOnValidationError;
+    private final TransactionTemplate transactionTemplate;
 
     public DataMigrationRunner(DataMigrationService migrationService,
                                MigrationValidator validator,
-                               @Value("${migration.fail-on-validation-error:true}") boolean failOnValidationError) {
+                               @Value("${migration.fail-on-validation-error:true}") boolean failOnValidationError,
+                               PlatformTransactionManager transactionManager) {
         this.migrationService = migrationService;
         this.validator = validator;
         this.failOnValidationError = failOnValidationError;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
     @Override
     public void afterSingletonsInstantiated() {
-        MigrationReport report = migrationService.migrate();
-        List<String> problems = validator.validate();
-        if (problems.isEmpty() && !report.hasErrors()) {
-            log.info("Migration validation passed: legacy and modern tables reconcile");
-            return;
-        }
-        problems.forEach(p -> log.error("Migration validation: {}", p));
-        if (failOnValidationError) {
-            throw new IllegalStateException("Legacy → modern migration failed validation: " + problems + "\n" + report);
-        }
+        // Migration and validation share one transaction so a rejected migration is rolled back.
+        transactionTemplate.executeWithoutResult(status -> {
+            MigrationReport report = migrationService.migrate();
+            List<String> problems = validator.validate();
+            if (problems.isEmpty() && !report.hasErrors()) {
+                log.info("Migration validation passed: legacy and modern tables reconcile");
+                return;
+            }
+            problems.forEach(p -> log.error("Migration validation: {}", p));
+            if (failOnValidationError) {
+                throw new IllegalStateException("Legacy → modern migration failed validation: " + problems + "\n" + report);
+            }
+        });
     }
 }
