@@ -82,7 +82,7 @@ public class DataMigrationService {
 
     private void migrateBorrowers(MigrationReport report) {
         forEachLegacyRow("SELECT * FROM CDW_BORR_MSTR", BORROWERS, "BORR_ID", report, row -> {
-            String externalId = row.get("BORR_ID");
+            String externalId = required("BORR_ID", text(row.get("BORR_ID")));
             if (borrowerRepository.existsByExternalId(externalId)) {
                 report.recordDuplicate(BORROWERS);
                 return;
@@ -115,7 +115,7 @@ public class DataMigrationService {
 
     private void migrateLoanProducts(MigrationReport report) {
         forEachLegacyRow("SELECT * FROM CDW_LN_PROD", LOAN_PRODUCTS, "PROD_CD", report, row -> {
-            String code = row.get("PROD_CD");
+            String code = required("PROD_CD", text(row.get("PROD_CD")));
             if (loanProductRepository.existsByCode(code)) {
                 report.recordDuplicate(LOAN_PRODUCTS);
                 return;
@@ -142,7 +142,7 @@ public class DataMigrationService {
         Map<String, LoanProduct> products = index(loanProductRepository.findAll(), LoanProduct::getCode);
 
         forEachLegacyRow("SELECT * FROM CDW_LN_ACCT", LOAN_ACCOUNTS, "LN_ACCT_NBR", report, row -> {
-            String accountNumber = row.get("LN_ACCT_NBR");
+            String accountNumber = required("LN_ACCT_NBR", text(row.get("LN_ACCT_NBR")));
             if (loanAccountRepository.existsByAccountNumber(accountNumber)) {
                 report.recordDuplicate(LOAN_ACCOUNTS);
                 return;
@@ -186,7 +186,7 @@ public class DataMigrationService {
         Map<String, LoanAccount> accounts = index(loanAccountRepository.findAll(), LoanAccount::getAccountNumber);
 
         forEachLegacyRow("SELECT * FROM CDW_PMT_HIST", PAYMENTS, "PMT_SEQ_NBR", report, row -> {
-            String externalId = row.get("PMT_SEQ_NBR");
+            String externalId = required("PMT_SEQ_NBR", text(row.get("PMT_SEQ_NBR")));
             if (paymentRepository.existsByExternalId(externalId)) {
                 report.recordDuplicate(PAYMENTS);
                 return;

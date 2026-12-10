@@ -109,4 +109,30 @@ class DataMigrationServiceTest {
         assertThat(borrowerRepository.existsByExternalId("B-BAD")).isFalse();
         assertThat(validator.validate()).anyMatch(p -> p.contains("Row count mismatch CDW_BORR_MSTR"));
     }
+
+    @Test
+    void trimsPaddedBusinessKeysConsistently() {
+        String productCode = jdbcTemplate.queryForObject("SELECT PROD_CD FROM CDW_LN_PROD LIMIT 1", String.class);
+        jdbcTemplate.update("INSERT INTO CDW_BORR_MSTR (BORR_ID, BORR_FST_NM, BORR_LST_NM, BORR_STAT_CD) "
+                + "VALUES ('B-PAD ', 'Pad', 'Ded', 'ACT')");
+        jdbcTemplate.update("INSERT INTO CDW_LN_ACCT (LN_ACCT_NBR, BORR_ID, PROD_CD, LN_ORIG_AMT, LN_CURR_BAL, LN_INT_RT, "
+                + "LN_TERM_MOS, LN_PMT_AMT, LN_ORIG_DT, LN_MAT_DT, LN_STAT_CD) VALUES ('LN-PAD ', 'B-PAD ', ?, "
+                + "'1,000.00', '900.00', '5.000', '12', '90.00', '01/01/2025', '01/01/2026', 'ACT')", productCode);
+
+        MigrationReport report = migrationService.migrate();
+
+        assertThat(report.hasErrors()).isFalse();
+        LoanAccount account = loanAccountRepository.findByAccountNumber("LN-PAD").orElseThrow();
+        assertThat(account.getBorrower().getExternalId()).isEqualTo("B-PAD");
+        assertThat(validator.validate()).isEmpty();
+    }
+
+    @Test
+    void validatorReportsUnparseableAmountsInsteadOfThrowing() {
+        jdbcTemplate.update("INSERT INTO CDW_BORR_MSTR (BORR_ID, BORR_FST_NM, BORR_LST_NM, BORR_ANN_INCM, BORR_STAT_CD) "
+                + "VALUES ('B-AMT', 'Bad', 'Amount', 'abc', 'ACT')");
+        migrationService.migrate();
+
+        assertThat(validator.validate()).anyMatch(p -> p.contains("Unparseable legacy value") && p.contains("BORR_ANN_INCM"));
+    }
 }
