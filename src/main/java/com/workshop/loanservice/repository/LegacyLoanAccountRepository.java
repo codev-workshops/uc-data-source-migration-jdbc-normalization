@@ -6,6 +6,10 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/**
+ * @deprecated Legacy CDW source; the application reads the modern schema via {@link LoanAccountRepository}.
+ */
+@Deprecated
 @Repository
 public interface LegacyLoanAccountRepository extends JpaRepository<LegacyLoanAccount, String> {
 
