@@ -13,6 +13,7 @@ import com.workshop.loanservice.repository.PaymentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -133,13 +134,17 @@ public class LoanService {
         dto.setLoanAccountNumber(pmt.getLoanAccount().getAccountNumber());
         dto.setPaymentDate(formatDate(pmt.getPaymentDate()));
         dto.setTotalAmount(pmt.getTotalAmount());
-        dto.setPrincipalAmount(pmt.getPrincipalAmount());
-        dto.setInterestAmount(pmt.getInterestAmount());
-        dto.setEscrowAmount(pmt.getEscrowAmount());
-        dto.setLateFee(pmt.getLateFee());
+        dto.setPrincipalAmount(zeroIfNull(pmt.getPrincipalAmount()));
+        dto.setInterestAmount(zeroIfNull(pmt.getInterestAmount()));
+        dto.setEscrowAmount(zeroIfNull(pmt.getEscrowAmount()));
+        dto.setLateFee(zeroIfNull(pmt.getLateFee()));
         dto.setType(label(PAYMENT_TYPE_LABELS, pmt.getType()));
         dto.setStatus(label(PAYMENT_STATUS_LABELS, pmt.getStatus()));
         return dto;
+    }
+
+    private static BigDecimal zeroIfNull(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
     }
 
     private static String formatDate(LocalDate date) {
