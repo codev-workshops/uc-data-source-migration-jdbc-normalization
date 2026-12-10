@@ -16,11 +16,13 @@ This app manages loan data: borrowers, loan products, loan accounts, and payment
 │                  │          │
 │              Repositories   │
 │                  │          │
-│         Legacy DataSource   │  ← YOU ARE HERE
-│         (H2 / legacy schema)│
-│                             │
-│         Modern DataSource   │  ← MIGRATE TO HERE
+│         Modern DataSource   │  ← APP READS HERE
 │         (H2 / modern schema)│
+│                  ▲          │
+│       DataMigrationService  │  (runs at startup)
+│                  │          │
+│         Legacy CDW tables   │
+│         (H2 / legacy schema)│
 └─────────────────────────────┘
 ```
 
@@ -44,10 +46,14 @@ Migrate to normalized tables:
 
 See `data/modern-schema/` for target DDL.
 
+## Migration Status
+
+The app has been migrated to the modern schema. See [`DATA_SOURCE_MIGRATION_NOTES.md`](DATA_SOURCE_MIGRATION_NOTES.md).
+
 ## Quick Start
 
 ```bash
-./mvnw spring-boot:run
+mvn spring-boot:run
 ```
 
 The app runs on `http://localhost:8080` with endpoints:
@@ -55,7 +61,8 @@ The app runs on `http://localhost:8080` with endpoints:
 - `GET /api/loans/{id}` — Get loan details
 - `GET /api/borrowers` — List borrowers
 - `GET /api/borrowers/{id}` — Get borrower with loans
-- `GET /api/payments/loan/{loanId}` — Payment history for a loan
+- `GET /api/loans/{loanId}/payments` — Payment history for a loan
+- `GET /api/payments/loan/{loanId}` — Payment history for a loan (same response)
 
 ## Tech Stack
 
