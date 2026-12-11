@@ -147,6 +147,7 @@ public class ReconciliationService {
         Map<String, Set<String>> quarantined = new HashMap<>();
         migrationErrors.findByRunIdOrderByIdAsc(runId).stream()
                 .filter(e -> e.getSeverity() == MigrationErrorSeverity.ERROR)
+                .filter(e -> !MigrationService.DUPLICATE_KEY_MESSAGE.equals(e.getErrorMessage()))
                 .forEach(e -> quarantined.computeIfAbsent(e.getSourceTable(), t -> new HashSet<>()).add(e.getSourceKey()));
 
         List<LegacyBorrower> legacyB = included(legacyBorrowers.findAll(), LegacyBorrower::getBorrowerId,
@@ -159,10 +160,10 @@ public class ReconciliationService {
                 quarantined.get(SRC_PAYMENTS));
 
         List<ReconciliationCheck> checks = new ArrayList<>();
-        checks.add(rowCount("borrowers", legacyBorrowers.count(), quarantinedCount(quarantined, SRC_BORROWERS)));
-        checks.add(rowCount("loan_products", legacyProducts.count(), quarantinedCount(quarantined, SRC_PRODUCTS)));
-        checks.add(rowCount("loan_accounts", legacyAccounts.count(), quarantinedCount(quarantined, SRC_ACCOUNTS)));
-        checks.add(rowCount("payments", legacyPayments.count(), quarantinedCount(quarantined, SRC_PAYMENTS)));
+        checks.add(rowCount("borrowers", legacyBorrowers.count(), legacyB.size()));
+        checks.add(rowCount("loan_products", legacyProducts.count(), legacyP.size()));
+        checks.add(rowCount("loan_accounts", legacyAccounts.count(), legacyA.size()));
+        checks.add(rowCount("payments", legacyPayments.count(), legacyPm.size()));
 
         checks.add(amountSum("borrowers.annual_income", legacyB, LegacyBorrower::getAnnualIncome));
         checks.add(amountSum("loan_products.min_amount", legacyP, LegacyLoanProduct::getMinAmount));
@@ -202,7 +203,8 @@ public class ReconciliationService {
                 index(payments.findAllWithLoanAccount(), Payment::getExternalRef),
                 ReconciliationService::comparePayment));
 
-        int quarantinedRows = quarantined.values().stream().mapToInt(Set::size).sum();
+        long quarantinedRows = legacyBorrowers.count() + legacyProducts.count() + legacyAccounts.count()
+                + legacyPayments.count() - legacyB.size() - legacyP.size() - legacyA.size() - legacyPm.size();
         boolean passed = checks.stream().allMatch(ReconciliationCheck::passed);
         boolean fullMatch = passed && quarantinedRows == 0;
         checks.add(new ReconciliationCheck(OVERALL, "all", null, null, passed,
@@ -229,14 +231,14 @@ public class ReconciliationService {
                 log.warn(line);
             }
         }
-        return new ReconciliationReport(runId, passed, fullMatch, quarantinedRows, List.copyOf(checks));
+        return new ReconciliationReport(runId, passed, fullMatch, (int) quarantinedRows, List.copyOf(checks));
     }
 
-    private ReconciliationCheck rowCount(String table, long legacyRows, int quarantinedRows) {
+    private ReconciliationCheck rowCount(String table, long legacyRows, long expectedModernRows) {
         long modernRows = count("SELECT COUNT(*) FROM " + table);
-        long expected = legacyRows - quarantinedRows;
         return new ReconciliationCheck(ROW_COUNT, table, String.valueOf(legacyRows), String.valueOf(modernRows),
-                modernRows == expected, "quarantined=" + quarantinedRows + ", expectedModern=" + expected);
+                modernRows == expectedModernRows, "quarantined=" + (legacyRows - expectedModernRows)
+                        + ", expectedModern=" + expectedModernRows);
     }
 
     /** Legacy sum over migrated rows (null/blank = 0) vs SQL SUM on the modern column. */
@@ -377,18 +379,21 @@ public class ReconciliationService {
         return value == null ? 0 : value;
     }
 
-    private static int quarantinedCount(Map<String, Set<String>> quarantined, String table) {
-        return quarantined.getOrDefault(table, Set.of()).size();
-    }
-
+    /**
+     * Legacy rows that should exist in the modern schema, mirroring the migration's row selection: blank keys,
+     * later duplicates of a trimmed key, and keys quarantined for malformed values are excluded.
+     */
     private static <L> List<L> included(List<L> rows, Function<L, String> rawKey, Set<String> quarantinedKeys) {
-        if (quarantinedKeys == null || quarantinedKeys.isEmpty()) {
-            return rows;
-        }
-        return rows.stream().filter(row -> {
+        Set<String> quarantinedSet = quarantinedKeys == null ? Set.of() : quarantinedKeys;
+        Set<String> seen = new HashSet<>();
+        List<L> included = new ArrayList<>();
+        for (L row : rows) {
             String key = keyOf(rawKey.apply(row));
-            return !quarantinedKeys.contains(key.isEmpty() ? "<blank>" : key);
-        }).toList();
+            if (!key.isEmpty() && seen.add(key) && !quarantinedSet.contains(key)) {
+                included.add(row);
+            }
+        }
+        return included;
     }
 
     private static <M> Map<String, M> index(List<M> rows, Function<M, String> key) {

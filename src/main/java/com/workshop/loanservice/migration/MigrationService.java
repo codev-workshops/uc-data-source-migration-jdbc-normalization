@@ -57,6 +57,7 @@ public class MigrationService {
     private static final int RAW_VALUE_MAX = 255;
     private static final int MESSAGE_MAX = 500;
     private static final int KEY_MAX = 50;
+    static final String DUPLICATE_KEY_MESSAGE = "duplicate key after trimming; row quarantined";
 
     private final LegacyBorrowerRepository legacyBorrowers;
     private final LegacyLoanProductRepository legacyProducts;
@@ -193,7 +194,7 @@ public class MigrationService {
                 String key = keyOf(rawKey.apply(row));
                 if (!key.isEmpty() && !seen.add(key)) {
                     record(MigrationErrorSeverity.ERROR, sourceTable, key,
-                            new FieldIssue("key", rawKey.apply(row), "duplicate key after trimming; row quarantined"));
+                            new FieldIssue("key", rawKey.apply(row), DUPLICATE_KEY_MESSAGE));
                     quarantined++;
                     continue;
                 }
