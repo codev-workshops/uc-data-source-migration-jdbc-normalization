@@ -42,7 +42,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ApiError> methodNotAllowed(HttpRequestMethodNotSupportedException e,
                                                      HttpServletRequest request) {
-        return error(HttpStatus.METHOD_NOT_ALLOWED, e.getMessage(), request);
+        ResponseEntity<ApiError> response = error(HttpStatus.METHOD_NOT_ALLOWED, e.getMessage(), request);
+        return ResponseEntity.status(response.getStatusCode()).headers(e.getHeaders()).body(response.getBody());
     }
 
     @ExceptionHandler(MigrationInProgressException.class)
