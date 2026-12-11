@@ -14,6 +14,9 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByExternalRef(String externalRef);
 
+    @Query("select p from Payment p join fetch p.loanAccount order by p.id")
+    List<Payment> findAllWithLoanAccount();
+
     @Query("select p from Payment p join fetch p.loanAccount la "
             + "where la.accountNumber = :accountNumber order by p.paymentDate desc, p.id asc")
     List<Payment> findByLoanAccountNumberOrderByPaymentDateDesc(@Param("accountNumber") String accountNumber);

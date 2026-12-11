@@ -12,6 +12,7 @@ import org.springframework.boot.sql.init.DatabaseInitializationSettings;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -67,5 +68,11 @@ public class ModernDataSourceConfig {
     public PlatformTransactionManager modernTransactionManager(
             @Qualifier("modernEntityManagerFactory") EntityManagerFactory entityManagerFactory) {
         return new JpaTransactionManager(entityManagerFactory);
+    }
+
+    /** Plain-SQL access to the modern schema for reconciliation queries (counts, sums, orphan checks). */
+    @Bean
+    public JdbcTemplate modernJdbcTemplate(@Qualifier("modernDataSource") DataSource dataSource) {
+        return new JdbcTemplate(dataSource);
     }
 }

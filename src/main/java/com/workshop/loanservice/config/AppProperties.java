@@ -35,7 +35,7 @@ public class AppProperties {
 
     public static class Migration {
 
-        /** Run legacy→modern migration + reconciliation during startup (before the web server accepts traffic). */
+        /** Run legacy→modern migration + reconciliation during startup, before the web server starts. */
         private boolean runOnStartup = false;
 
         /** Expose POST /api/admin/migrate. */

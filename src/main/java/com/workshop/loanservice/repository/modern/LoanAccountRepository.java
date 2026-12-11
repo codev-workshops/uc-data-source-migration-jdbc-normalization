@@ -12,6 +12,8 @@ public interface LoanAccountRepository extends JpaRepository<LoanAccount, Long> 
 
     boolean existsByAccountNumber(String accountNumber);
 
+    Optional<LoanAccount> findByAccountNumber(String accountNumber);
+
     @Query("select la from LoanAccount la join fetch la.borrower join fetch la.product order by la.id")
     List<LoanAccount> findAllWithBorrowerAndProduct();
 
