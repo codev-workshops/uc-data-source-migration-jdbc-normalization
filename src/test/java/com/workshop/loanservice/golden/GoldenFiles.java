@@ -13,7 +13,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 
 /**
@@ -75,6 +78,49 @@ public final class GoldenFiles {
             Files.writeString(SOURCE_DIR.resolve(fileName), pretty, StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Asserts the actual JSON equals the golden file. With {@code exactScale} numbers must match textually
+     * (legacy baseline); otherwise by value, so 285000 == 285000.00 (DECIMAL columns carry a fixed scale).
+     */
+    public static void assertMatches(String fileName, String actualJson, boolean exactScale) {
+        List<String> diffs = new ArrayList<>();
+        diff("$", read(fileName), parse(actualJson), exactScale, diffs);
+        if (!diffs.isEmpty()) {
+            throw new AssertionError(fileName + " differs from golden file: " + diffs);
+        }
+    }
+
+    private static void diff(String path, JsonNode expected, JsonNode actual, boolean exactScale, List<String> diffs) {
+        if (expected.isNumber() && actual.isNumber()) {
+            boolean same = exactScale ? expected.decimalValue().equals(actual.decimalValue())
+                    : expected.decimalValue().compareTo(actual.decimalValue()) == 0;
+            if (!same) {
+                diffs.add(path + ": expected " + expected + " but was " + actual);
+            }
+        } else if (expected.isObject() && actual.isObject()) {
+            Set<String> fields = new LinkedHashSet<>();
+            expected.fieldNames().forEachRemaining(fields::add);
+            actual.fieldNames().forEachRemaining(fields::add);
+            for (String field : fields) {
+                if (!expected.has(field) || !actual.has(field)) {
+                    diffs.add(path + "." + field + ": present only in " + (expected.has(field) ? "golden" : "actual"));
+                } else {
+                    diff(path + "." + field, expected.get(field), actual.get(field), exactScale, diffs);
+                }
+            }
+        } else if (expected.isArray() && actual.isArray()) {
+            if (expected.size() != actual.size()) {
+                diffs.add(path + ": expected " + expected.size() + " elements but was " + actual.size());
+                return;
+            }
+            for (int i = 0; i < expected.size(); i++) {
+                diff(path + "[" + i + "]", expected.get(i), actual.get(i), exactScale, diffs);
+            }
+        } else if (!expected.equals(actual)) {
+            diffs.add(path + ": expected " + expected + " but was " + actual);
         }
     }
 }
