@@ -57,6 +57,14 @@ The app runs on `http://localhost:8080` with endpoints:
 - `GET /api/borrowers/{id}` — Get borrower with loans
 - `GET /api/loans/{loanId}/payments` — Payment history for a loan
 
+## Datasource migration
+
+`app.datasource.mode` selects where reads come from: `legacy` (default, `CDW_*` tables), `modern` (normalized
+tables) or `dual-read` (serves legacy and logs differences against modern). Run with
+`--spring.profiles.active=cutover` to migrate at startup and serve from modern. Unknown loan/borrower IDs return
+404 (see `RELEASE_NOTES.md`). API docs: `/swagger-ui/index.html`. Details, test/coverage/load results and the
+rollback procedure: [DATA_SOURCE_MIGRATION_NOTES.md](DATA_SOURCE_MIGRATION_NOTES.md).
+
 ## Tech Stack
 
 - Java 17

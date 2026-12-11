@@ -24,6 +24,8 @@ import java.util.stream.Collectors;
  * LoanService logic, unchanged). Deprecated after cutover but kept for instant rollback
  * ({@code app.datasource.mode=legacy}) and as the dual-read baseline.
  */
+/* Deprecated after the modern cutover; kept deployed and readable for instant rollback (app.datasource.mode=legacy). Do not remove. */
+@Deprecated(since = "modern-cutover")
 @Component
 public class LegacyLoanDataProvider implements LoanDataProvider {
 

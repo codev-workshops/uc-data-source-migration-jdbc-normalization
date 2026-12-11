@@ -6,6 +6,8 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/* Deprecated after the modern cutover; kept deployed and readable for instant rollback (app.datasource.mode=legacy). Do not remove. */
+@Deprecated(since = "modern-cutover")
 @Repository
 public interface LegacyPaymentRepository extends JpaRepository<LegacyPayment, String> {
 

@@ -60,7 +60,7 @@ public class LoanService {
         return read("getPaymentsByLoan(" + loanAccountNumber + ")", p -> p.getPaymentsByLoan(loanAccountNumber));
     }
 
-    DataSourceMode mode() {
+    public DataSourceMode mode() {
         return properties.getDatasource().getMode();
     }
 
