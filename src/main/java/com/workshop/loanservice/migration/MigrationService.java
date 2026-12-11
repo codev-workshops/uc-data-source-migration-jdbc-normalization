@@ -34,6 +34,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -133,22 +134,23 @@ public class MigrationService {
     private Run migrateAll(String runId, LocalDateTime startedAt) {
         Run run = new Run(runId, startedAt);
 
-        Map<String, Borrower> borrowerByKey = run.migrate(SRC_BORROWERS, "borrowers",
+        KeyIndex<Borrower> borrowerByKey = run.migrate(SRC_BORROWERS, "borrowers",
                 legacyBorrowers.findAll(), LegacyBorrower::getBorrowerId,
                 key -> borrowers.findByExternalId(key),
                 src -> transformer.toBorrower(src, startedAt),
                 borrowers::save);
 
-        Map<String, LoanProduct> productByKey = run.migrate(SRC_PRODUCTS, "loan_products",
+        KeyIndex<LoanProduct> productByKey = run.migrate(SRC_PRODUCTS, "loan_products",
                 legacyProducts.findAll(), LegacyLoanProduct::getProductCode,
                 key -> products.findByCode(key),
                 transformer::toLoanProduct,
                 products::save);
 
-        Map<String, LoanAccount> accountByKey = run.migrate(SRC_ACCOUNTS, "loan_accounts",
+        KeyIndex<LoanAccount> accountByKey = run.migrate(SRC_ACCOUNTS, "loan_accounts",
                 legacyAccounts.findAll(), LegacyLoanAccount::getLoanAccountNumber,
                 key -> accounts.findByAccountNumber(key),
-                src -> transformer.toLoanAccount(src, borrowerByKey::get, productByKey::get, startedAt),
+                src -> transformer.toLoanAccount(src, key -> borrowerByKey.resolve(src.getBorrowerId()),
+                        key -> productByKey.resolve(src.getProductCode()), startedAt),
                 account -> {
                     account.recordMigration(startedAt);
                     return accounts.save(account);
@@ -157,7 +159,7 @@ public class MigrationService {
         run.migrate(SRC_PAYMENTS, "payments",
                 legacyPayments.findAll(), LegacyPayment::getPaymentSequenceNumber,
                 key -> payments.findByExternalRef(key),
-                src -> transformer.toPayment(src, accountByKey::get, startedAt),
+                src -> transformer.toPayment(src, key -> accountByKey.resolve(src.getLoanAccountNumber()), startedAt),
                 payment -> {
                     payment.recordMigration(startedAt);
                     return payments.save(payment);
@@ -177,14 +179,14 @@ public class MigrationService {
         }
 
         /** Returns the modern entities (migrated or already present) by trimmed legacy key, for FK resolution. */
-        private <L, M> Map<String, M> migrate(String sourceTable, String targetTable, List<L> legacyRows,
+        private <L, M> KeyIndex<M> migrate(String sourceTable, String targetTable, List<L> legacyRows,
                                               Function<L, String> rawKey,
                                               Function<String, Optional<M>> existing,
                                               Function<L, Transformed<M>> transform,
                                               Function<M, M> save) {
             // Legacy scan order is kept so modern surrogate ids follow it and id-ordered reads match legacy order.
             List<L> rows = List.copyOf(legacyRows);
-            Map<String, M> byKey = new HashMap<>();
+            KeyIndex<M> byKey = new KeyIndex<>();
             Set<String> seen = new HashSet<>();
             int migrated = 0;
             int alreadyPresent = 0;
@@ -193,6 +195,7 @@ public class MigrationService {
             for (L row : rows) {
                 String key = keyOf(rawKey.apply(row));
                 if (!key.isEmpty() && !seen.add(key)) {
+                    byKey.duplicateKeys.add(key);
                     record(MigrationErrorSeverity.ERROR, sourceTable, key,
                             new FieldIssue("key", rawKey.apply(row), DUPLICATE_KEY_MESSAGE));
                     quarantined++;
@@ -200,7 +203,7 @@ public class MigrationService {
                 }
                 Optional<M> present = key.isEmpty() ? Optional.empty() : existing.apply(key);
                 if (present.isPresent()) {
-                    byKey.put(key, present.get());
+                    byKey.put(key, rawKey.apply(row), present.get());
                     record(MigrationErrorSeverity.WARNING, sourceTable, key,
                             new FieldIssue("key", key, "already present in " + targetTable + "; skipped"));
                     alreadyPresent++;
@@ -216,7 +219,7 @@ public class MigrationService {
                 }
                 result.warnings().forEach(issue -> record(MigrationErrorSeverity.WARNING, sourceTable, key, issue));
                 warnings += result.warnings().size();
-                byKey.put(key, save.apply(result.entity()));
+                byKey.put(key, rawKey.apply(row), save.apply(result.entity()));
                 migrated++;
             }
             counts.add(new EntityCounts(sourceTable, targetTable, rows.size(), migrated, alreadyPresent,
@@ -236,6 +239,29 @@ public class MigrationService {
             error.setCreatedAt(at);
             migrationErrors.save(error);
             issues.add(new MigrationIssue(severity, sourceTable, error.getSourceKey(), issue.field(), issue.message()));
+        }
+    }
+
+    /**
+     * Modern entities by trimmed legacy key. When a key had trimmed duplicates, only an FK whose raw value equals the
+     * surviving row's raw key resolves; any other spelling is ambiguous and is left unresolved (quarantined).
+     */
+    static final class KeyIndex<M> {
+        private final Map<String, M> byKey = new HashMap<>();
+        private final Map<String, String> rawByKey = new HashMap<>();
+        private final Set<String> duplicateKeys = new HashSet<>();
+
+        void put(String key, String raw, M entity) {
+            byKey.put(key, entity);
+            rawByKey.put(key, raw);
+        }
+
+        M resolve(String rawFk) {
+            String key = keyOf(rawFk);
+            if (duplicateKeys.contains(key) && !Objects.equals(rawFk, rawByKey.get(key))) {
+                return null;
+            }
+            return byKey.get(key);
         }
     }
 

@@ -65,7 +65,8 @@ It then writes the modern rows in FK order (borrowers → products → accounts 
   (run id, table, key, field, raw value, message), and the row is skipped. Dependent rows, such as a payment of a
   quarantined loan, are quarantined too.
 - **Duplicates:** keys are trimmed. A second row with the same key is quarantined, and unique constraints act as a
-  backstop. Rows that already exist in the modern schema are skipped (`alreadyPresent`), so re-runs are idempotent.
+  backstop. A dependent row whose FK points at a duplicated key resolves only when its raw value
+  equals the surviving row's raw key; any other spelling is quarantined instead of being guessed. Rows that already exist in the modern schema are skipped (`alreadyPresent`), so re-runs are idempotent.
 - **Concurrency:** only one run can execute at a time. A concurrent `POST /api/admin/migrate` gets 409.
 - **Audit (Phase 5):** every migrated account and payment gets a `MIGRATED` row in
   `loan_account_status_history` / `payment_status_history`. Status changes must go through
@@ -192,6 +193,8 @@ approved before implementation.
 
 ## Risks and limitations
 
+- **Schema script:** `schema-modern.sql` uses `IF NOT EXISTS`, so a restart against an already-initialized modern
+  database does not fail. Column changes still need a migration tool.
 - **H2 in-memory:** both databases are recreated on every start, so modern mode needs the migration at startup (the
   `cutover` profile does this). A production migration needs persistent legacy and modern databases, a managed schema
   (Flyway/Liquibase instead of `spring.sql.init`), a one-off migration job with its report archived, and a secret

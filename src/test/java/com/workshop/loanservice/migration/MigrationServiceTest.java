@@ -139,6 +139,19 @@ class MigrationServiceTest {
     }
 
     @Test
+    void foreignKeysToTrimmedDuplicatesResolveOnlyOnTheExactSurvivingKey() {
+        when(legacyAccounts.findAll()).thenReturn(List.of(
+                LegacyFixtures.account("A1", "B-1", "P1"), LegacyFixtures.account("A3", " B-1 ", "P1")));
+        when(legacyPayments.findAll()).thenReturn(List.of());
+
+        MigrationResult result = service.migrate();
+
+        assertThat(result.entities().get(2).migrated()).isEqualTo(1);
+        assertThat(result.entities().get(2).quarantined()).isEqualTo(1);
+        assertThat(result.issues()).anyMatch(i -> i.sourceKey().equals("A3") && i.field().equals("BORR_ID"));
+    }
+
+    @Test
     void blankKeysAreQuarantinedNotDeduplicated() {
         when(legacyBorrowers.findAll()).thenReturn(List.of(LegacyFixtures.borrower(" "), LegacyFixtures.borrower("")));
 
