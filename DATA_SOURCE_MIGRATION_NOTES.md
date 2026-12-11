@@ -38,7 +38,7 @@ LoanController / BorrowerController   (endpoint signatures and DTOs unchanged)
 |----------|--------|---------|
 | `app.datasource.mode` | `legacy`, `modern`, `dual-read` | `legacy` |
 | `app.migration.run-on-startup` | run the migration once at startup | `false` |
-| `app.migration.admin-endpoint-enabled` | expose `POST /api/admin/migrate` | `false` |
+| `app.migration.admin-endpoint-enabled` | expose `POST /api/admin/migrate`. Keep it `false`: the endpoint has no authentication; use the startup runner instead | `false` |
 | `app.migration.fail-on-reconciliation-failure` | stop startup if reconciliation fails | `true` |
 | `app.migration.spot-check-sample-size` | rows checked field by field per table (`0` = all) | `0` |
 | `app.migration.ssn-hash-key` | HMAC-SHA256 key used to re-hash SSNs | dev placeholder. **Must be supplied from a secret store in any real environment** |
@@ -162,7 +162,7 @@ database.
 1. Deploy with `app.datasource.mode=dual-read` (on a persistent DB, after running the migration). Review the
    `DUAL-READ DIFF` / `DUAL-READ ERROR` log lines. The target is 0 diffs; differences that are only numeric scale are
    not counted.
-2. Run the migration (`app.migration.run-on-startup=true`, or enable `POST /api/admin/migrate` temporarily). Confirm
+2. Run the migration (`app.migration.run-on-startup=true`, as in the `cutover` profile; the unauthenticated admin endpoint stays disabled). Confirm
    that the latest `migration_report` row for the run is `OVERALL PASS`.
 3. Set `app.datasource.mode=modern` (or use the `cutover` profile).
 4. Validate with the checklist below.
