@@ -442,7 +442,7 @@ public class ReconciliationService {
         }
 
         void integer(String field, String legacy, Integer modern) {
-            text(field, legacy == null ? null : String.valueOf(Integer.parseInt(legacy.trim())),
+            text(field, isBlank(legacy) ? null : String.valueOf(Integer.parseInt(legacy.trim())),
                     modern == null ? null : String.valueOf(modern));
         }
 
