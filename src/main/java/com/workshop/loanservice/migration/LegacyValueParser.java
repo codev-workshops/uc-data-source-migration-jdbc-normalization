@@ -7,6 +7,7 @@ import com.workshop.loanservice.entity.modern.PaymentType;
 import com.workshop.loanservice.entity.modern.PropertyType;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -184,8 +185,12 @@ public final class LegacyValueParser {
 
     private static BigDecimal checkFits(BigDecimal value, int precision, int scale) {
         if (value.scale() > scale) {
-            throw new MalformedValueException(
-                    "more than " + scale + " decimal places; DECIMAL(" + precision + "," + scale + ") would round it");
+            try {
+                value = value.setScale(scale, RoundingMode.UNNECESSARY);
+            } catch (ArithmeticException e) {
+                throw new MalformedValueException(
+                        "more than " + scale + " decimal places; DECIMAL(" + precision + "," + scale + ") would round it");
+            }
         }
         if (value.precision() - value.scale() > precision - scale) {
             throw new MalformedValueException("value too large for DECIMAL(" + precision + "," + scale + ")");

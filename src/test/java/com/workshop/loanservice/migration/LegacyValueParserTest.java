@@ -53,6 +53,14 @@ class LegacyValueParserTest {
     }
 
     @Test
+    void acceptsExtraTrailingZerosThatStoreExactly() {
+        assertThat(LegacyValueParser.parseDecimal("4.7500", 5, 3)).isEqualByComparingTo("4.750").hasScaleOf(3);
+        assertThat(LegacyValueParser.parseAmount("1,487.020", 10, 2)).isEqualTo(new BigDecimal("1487.02"));
+        assertThatThrownBy(() -> LegacyValueParser.parseDecimal("4.7505", 5, 3))
+                .isInstanceOf(MalformedValueException.class).hasMessageContaining("decimal places");
+    }
+
+    @Test
     void rejectsAmountsThatDoNotFitTheTargetColumn() {
         assertThatThrownBy(() -> LegacyValueParser.parseAmount("1.234", 10, 2))
                 .isInstanceOf(MalformedValueException.class).hasMessageContaining("decimal places");
