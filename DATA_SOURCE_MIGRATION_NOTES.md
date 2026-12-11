@@ -140,22 +140,21 @@ Results (8-vCPU dev VM, H2 in-memory, both apps on the same host, 19,132 request
 
 | Datasource | p95 | p99 | max | Throughput* | Errors | Targets |
 |------------|-----|-----|-----|-------------|--------|---------|
-| legacy | 2 ms | 6 ms | 85 ms | 141.7 req/s | 0% | all met |
-| modern | 3 ms | 8 ms | 31 ms | 141.7 req/s | 0% | all met |
+| legacy | 5 ms | 11 ms | 84 ms | 141.7 req/s | 0% | all met |
+| modern | 5 ms | 12 ms | 135 ms | 141.7 req/s | 0% | all met |
 
 | Request (p95 / p99 ms) | legacy | modern |
 |------------------------|--------|--------|
-| list loans (40%) | 2 / 6 | 3 / 7 |
-| loan detail (25%) | 2 / 5 | 3 / 7 |
-| borrower detail (20%) | 3 / 7 | 4 / 9 |
-| payment history (15%) | 3 / 6 | 3 / 8 |
+| list loans (40%) | 5 / 10 | 4 / 10 |
+| loan detail (25%) | 4 / 10 | 4 / 11 |
+| borrower detail (20%) | 6 / 12 | 6 / 12 |
+| payment history (15%) | 5 / 10 | 5 / 11 |
 
 \* The mean includes the 15 s ramp. The steady state is 150 req/s.
 
-On this data set the modern path is about 1–2 ms slower at p95/p99. The likely reason is the JPA join-fetch queries
-(the legacy path reads flat rows), but this was not profiled. Both paths stay far below the targets. These numbers come
-from a 5-row in-memory data set. Before production cutover, repeat the run against a production-sized persistent
-database.
+On this data set the two paths are within about 1 ms of each other at p95/p99, and both stay far below the targets.
+Run-to-run noise on a shared VM is a few ms. These numbers come from a 5-row in-memory data set. Before production
+cutover, repeat the run against a production-sized persistent database.
 
 ## Cutover (Phase 7)
 
