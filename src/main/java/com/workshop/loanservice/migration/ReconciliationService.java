@@ -206,9 +206,11 @@ public class ReconciliationService {
         long quarantinedRows = legacyBorrowers.count() + legacyProducts.count() + legacyAccounts.count()
                 + legacyPayments.count() - legacyB.size() - legacyP.size() - legacyA.size() - legacyPm.size();
         boolean passed = checks.stream().allMatch(ReconciliationCheck::passed);
-        boolean fullMatch = passed && quarantinedRows == 0;
+        int sample = properties.getMigration().getSpotCheckSampleSize();
+        boolean fullMatch = passed && quarantinedRows == 0 && sample <= 0;
         checks.add(new ReconciliationCheck(OVERALL, "all", null, null, passed,
-                "fullMatch=" + fullMatch + ", quarantinedRows=" + quarantinedRows));
+                "fullMatch=" + fullMatch + ", quarantinedRows=" + quarantinedRows
+                        + ", spotCheck=" + (sample > 0 ? "sampled(" + sample + " per table)" : "all rows")));
 
         LocalDateTime now = LocalDateTime.now(clock);
         for (ReconciliationCheck check : checks) {
