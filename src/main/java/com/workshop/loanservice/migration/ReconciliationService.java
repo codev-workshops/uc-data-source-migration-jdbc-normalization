@@ -48,6 +48,7 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.workshop.loanservice.migration.LegacyValueParser.isBlank;
 import static com.workshop.loanservice.migration.MigrationService.SRC_ACCOUNTS;
@@ -207,10 +208,11 @@ public class ReconciliationService {
                 + legacyPayments.count() - legacyB.size() - legacyP.size() - legacyA.size() - legacyPm.size();
         boolean passed = checks.stream().allMatch(ReconciliationCheck::passed);
         int sample = properties.getMigration().getSpotCheckSampleSize();
-        boolean fullMatch = passed && quarantinedRows == 0 && sample <= 0;
+        boolean sampled = sample > 0 && Stream.of(legacyB, legacyP, legacyA, legacyPm).anyMatch(l -> l.size() > sample);
+        boolean fullMatch = passed && quarantinedRows == 0 && !sampled;
         checks.add(new ReconciliationCheck(OVERALL, "all", null, null, passed,
                 "fullMatch=" + fullMatch + ", quarantinedRows=" + quarantinedRows
-                        + ", spotCheck=" + (sample > 0 ? "sampled(" + sample + " per table)" : "all rows")));
+                        + ", spotCheck=" + (sampled ? "sampled(" + sample + " per table)" : "all rows")));
 
         LocalDateTime now = LocalDateTime.now(clock);
         for (ReconciliationCheck check : checks) {
