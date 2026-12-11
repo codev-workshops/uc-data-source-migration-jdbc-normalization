@@ -11,7 +11,7 @@
 -- ("Active", "Single Family Residence", ...) are produced by the application.
 -- =============================================================================
 
-CREATE TABLE borrowers (
+CREATE TABLE IF NOT EXISTS borrowers (
     id                BIGINT PRIMARY KEY AUTO_INCREMENT,
     external_id       VARCHAR(20) NOT NULL,
     first_name        VARCHAR(50) NOT NULL,
@@ -36,7 +36,7 @@ CREATE TABLE borrowers (
     CONSTRAINT ck_borrowers_status CHECK (status IN ('ACTIVE', 'INACTIVE'))
 );
 
-CREATE TABLE loan_products (
+CREATE TABLE IF NOT EXISTS loan_products (
     id              BIGINT PRIMARY KEY AUTO_INCREMENT,
     code            VARCHAR(10) NOT NULL,
     name            VARCHAR(200) NOT NULL,
@@ -53,7 +53,7 @@ CREATE TABLE loan_products (
     CONSTRAINT ck_loan_products_rate_type CHECK (rate_type IN ('FIXED', 'VARIABLE'))
 );
 
-CREATE TABLE loan_accounts (
+CREATE TABLE IF NOT EXISTS loan_accounts (
     id                 BIGINT PRIMARY KEY AUTO_INCREMENT,
     account_number     VARCHAR(20) NOT NULL,
     borrower_id        BIGINT NOT NULL,
@@ -87,7 +87,7 @@ CREATE TABLE loan_accounts (
         CHECK (property_type IN ('SINGLE_FAMILY', 'CONDOMINIUM', 'MULTI_FAMILY', 'TOWNHOUSE'))
 );
 
-CREATE TABLE payments (
+CREATE TABLE IF NOT EXISTS payments (
     id               BIGINT PRIMARY KEY AUTO_INCREMENT,
     external_ref     VARCHAR(20),
     loan_account_id  BIGINT NOT NULL,
@@ -111,7 +111,7 @@ CREATE TABLE payments (
 
 -- Audit / history ------------------------------------------------------------
 
-CREATE TABLE loan_account_status_history (
+CREATE TABLE IF NOT EXISTS loan_account_status_history (
     id              BIGINT PRIMARY KEY AUTO_INCREMENT,
     loan_account_id BIGINT NOT NULL,
     old_status      VARCHAR(15),
@@ -122,7 +122,7 @@ CREATE TABLE loan_account_status_history (
     CONSTRAINT ck_loan_status_history_event CHECK (event_type IN ('MIGRATED', 'STATUS_CHANGE'))
 );
 
-CREATE TABLE payment_status_history (
+CREATE TABLE IF NOT EXISTS payment_status_history (
     id         BIGINT PRIMARY KEY AUTO_INCREMENT,
     payment_id BIGINT NOT NULL,
     old_status VARCHAR(15),
@@ -135,7 +135,7 @@ CREATE TABLE payment_status_history (
 
 -- Migration bookkeeping --------------------------------------------------------
 
-CREATE TABLE migration_errors (
+CREATE TABLE IF NOT EXISTS migration_errors (
     id            BIGINT PRIMARY KEY AUTO_INCREMENT,
     run_id        VARCHAR(36) NOT NULL,
     source_table  VARCHAR(30) NOT NULL,
@@ -148,7 +148,7 @@ CREATE TABLE migration_errors (
     CONSTRAINT ck_migration_errors_severity CHECK (severity IN ('ERROR', 'WARNING'))
 );
 
-CREATE TABLE migration_report (
+CREATE TABLE IF NOT EXISTS migration_report (
     id           BIGINT PRIMARY KEY AUTO_INCREMENT,
     run_id       VARCHAR(36) NOT NULL,
     check_name   VARCHAR(50) NOT NULL,
@@ -162,15 +162,15 @@ CREATE TABLE migration_report (
 
 -- Indexes ------------------------------------------------------------------------
 
-CREATE INDEX idx_borrowers_email ON borrowers(email);
-CREATE INDEX idx_borrowers_status ON borrowers(status);
-CREATE INDEX idx_loan_accounts_borrower ON loan_accounts(borrower_id);
-CREATE INDEX idx_loan_accounts_product ON loan_accounts(product_id);
-CREATE INDEX idx_loan_accounts_status ON loan_accounts(status);
-CREATE INDEX idx_payments_loan ON payments(loan_account_id);
-CREATE INDEX idx_payments_date ON payments(payment_date);
-CREATE INDEX idx_payments_loan_date ON payments(loan_account_id, payment_date);
-CREATE INDEX idx_loan_status_history_account ON loan_account_status_history(loan_account_id);
-CREATE INDEX idx_payment_status_history_payment ON payment_status_history(payment_id);
-CREATE INDEX idx_migration_errors_run ON migration_errors(run_id);
-CREATE INDEX idx_migration_report_run ON migration_report(run_id);
+CREATE INDEX IF NOT EXISTS idx_borrowers_email ON borrowers(email);
+CREATE INDEX IF NOT EXISTS idx_borrowers_status ON borrowers(status);
+CREATE INDEX IF NOT EXISTS idx_loan_accounts_borrower ON loan_accounts(borrower_id);
+CREATE INDEX IF NOT EXISTS idx_loan_accounts_product ON loan_accounts(product_id);
+CREATE INDEX IF NOT EXISTS idx_loan_accounts_status ON loan_accounts(status);
+CREATE INDEX IF NOT EXISTS idx_payments_loan ON payments(loan_account_id);
+CREATE INDEX IF NOT EXISTS idx_payments_date ON payments(payment_date);
+CREATE INDEX IF NOT EXISTS idx_payments_loan_date ON payments(loan_account_id, payment_date);
+CREATE INDEX IF NOT EXISTS idx_loan_status_history_account ON loan_account_status_history(loan_account_id);
+CREATE INDEX IF NOT EXISTS idx_payment_status_history_payment ON payment_status_history(payment_id);
+CREATE INDEX IF NOT EXISTS idx_migration_errors_run ON migration_errors(run_id);
+CREATE INDEX IF NOT EXISTS idx_migration_report_run ON migration_report(run_id);
