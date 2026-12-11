@@ -9,6 +9,8 @@ import jakarta.persistence.Table;
  * Maps to the legacy CDW_BORR_MSTR table.
  * All fields are strings (legacy DW pattern — loose typing).
  */
+/* Deprecated after the modern cutover; kept deployed and readable for instant rollback (app.datasource.mode=legacy). Do not remove. */
+@Deprecated(since = "modern-cutover")
 @Entity
 @Table(name = "CDW_BORR_MSTR")
 public class LegacyBorrower {

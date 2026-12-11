@@ -1,0 +1,21 @@
+[ {
+  "path" : "/api/loans/UNKNOWN",
+  "httpStatus" : 500,
+  "body" : {
+    "status" : 500,
+    "error" : "Internal Server Error",
+    "path" : "/api/loans/UNKNOWN"
+  }
+}, {
+  "path" : "/api/borrowers/UNKNOWN",
+  "httpStatus" : 500,
+  "body" : {
+    "status" : 500,
+    "error" : "Internal Server Error",
+    "path" : "/api/borrowers/UNKNOWN"
+  }
+}, {
+  "path" : "/api/loans/UNKNOWN/payments",
+  "httpStatus" : 200,
+  "body" : [ ]
+} ]

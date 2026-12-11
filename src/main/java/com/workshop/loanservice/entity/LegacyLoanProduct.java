@@ -8,6 +8,8 @@ import jakarta.persistence.Table;
 /**
  * Maps to the legacy CDW_LN_PROD table.
  */
+/* Deprecated after the modern cutover; kept deployed and readable for instant rollback (app.datasource.mode=legacy). Do not remove. */
+@Deprecated(since = "modern-cutover")
 @Entity
 @Table(name = "CDW_LN_PROD")
 public class LegacyLoanProduct {
