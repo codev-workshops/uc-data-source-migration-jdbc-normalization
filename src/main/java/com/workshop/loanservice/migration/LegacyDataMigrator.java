@@ -190,8 +190,8 @@ public class LegacyDataMigrator implements CommandLineRunner {
                 entity.setEmploymentStatus(trimToNull(str(row, "BORR_EMP_STAT")));
                 entity.setAnnualIncome(LegacyValueParser.parseAmountStrict(str(row, "BORR_ANN_INCM"), "BORR_ANN_INCM", false));
                 entity.setStatus(LegacyValueParser.expandBorrowerStatusStrict(str(row, "BORR_STAT_CD"), "BORR_STAT_CD"));
-                entity.setCreatedAt(cretDt != null ? cretDt.atStartOfDay() : LocalDateTime.now());
-                entity.setUpdatedAt(updtDt != null ? updtDt.atStartOfDay() : LocalDateTime.now());
+                entity.setCreatedAt(cretDt != null ? cretDt.atStartOfDay() : entity.getCreatedAt());
+                entity.setUpdatedAt(updtDt != null ? updtDt.atStartOfDay() : entity.getUpdatedAt());
 
                 borrowerRepository.saveAndFlush(entity);
                 if (existing.isPresent()) {
@@ -347,8 +347,8 @@ public class LegacyDataMigrator implements CommandLineRunner {
                 prop.setAppraisedValue(LegacyValueParser.parseAmountStrict(str(row, "PROP_APRS_VAL"), "PROP_APRS_VAL", false));
                 entity.setProperty(prop);
 
-                entity.setCreatedAt(cretDt != null ? cretDt.atStartOfDay() : LocalDateTime.now());
-                entity.setUpdatedAt(updtDt != null ? updtDt.atStartOfDay() : LocalDateTime.now());
+                entity.setCreatedAt(cretDt != null ? cretDt.atStartOfDay() : entity.getCreatedAt());
+                entity.setUpdatedAt(updtDt != null ? updtDt.atStartOfDay() : entity.getUpdatedAt());
 
                 loanAccountRepository.saveAndFlush(entity);
                 if (existing.isPresent()) {
@@ -412,8 +412,8 @@ public class LegacyDataMigrator implements CommandLineRunner {
                 entity.setStatus(LegacyValueParser.expandPaymentStatusStrict(str(row, "PMT_STAT_CD"), "PMT_STAT_CD"));
                 entity.setReceivedDate(LegacyValueParser.parseDateStrict(str(row, "PMT_RECV_DT"), "PMT_RECV_DT", false));
                 entity.setProcessedDate(LegacyValueParser.parseDateStrict(str(row, "PMT_PROC_DT"), "PMT_PROC_DT", false));
-                entity.setCreatedAt(cretDt != null ? cretDt.atStartOfDay() : LocalDateTime.now());
-                entity.setUpdatedAt(updtDt != null ? updtDt.atStartOfDay() : LocalDateTime.now());
+                entity.setCreatedAt(cretDt != null ? cretDt.atStartOfDay() : entity.getCreatedAt());
+                entity.setUpdatedAt(updtDt != null ? updtDt.atStartOfDay() : entity.getUpdatedAt());
 
                 paymentRepository.saveAndFlush(entity);
                 if (existing.isPresent()) {
