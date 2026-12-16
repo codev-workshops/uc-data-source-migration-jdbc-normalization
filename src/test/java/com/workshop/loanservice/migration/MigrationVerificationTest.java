@@ -20,8 +20,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:etltest-${random.uuid};DB_CLOSE_DELAY=-1",
-        "migration.etl.enabled=true",
-        "migration.modern-schema.enabled=true"
+        "spring.sql.init.schema-locations=classpath:schema-modern.sql,classpath:etl-fixture-schema.sql",
+        "spring.sql.init.data-locations=classpath:etl-fixture-data.sql",
+        "migration.etl.enabled=true"
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class MigrationVerificationTest {
