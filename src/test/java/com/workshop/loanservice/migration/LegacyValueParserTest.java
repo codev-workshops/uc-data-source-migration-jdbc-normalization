@@ -16,6 +16,10 @@ class LegacyValueParserTest {
                 .isEqualTo(new BigDecimal("285000.00"));
         assertThat(LegacyValueParser.parseAmountStrict("1,487.02", "LN_PMT_AMT", true))
                 .isEqualTo(new BigDecimal("1487.02"));
+        assertThat(LegacyValueParser.parseAmountStrict(".50", "PMT_LATE_FEE", false))
+                .isEqualTo(new BigDecimal("0.50"));
+        assertThat(LegacyValueParser.parseAmountStrict("50.", "PMT_LATE_FEE", false))
+                .isEqualTo(new BigDecimal("50.00"));
         assertThat(LegacyValueParser.parseAmountStrict("", "BORR_ANN_INCM", false)).isNull();
         assertThat(LegacyValueParser.parseAmountStrict(null, "BORR_ANN_INCM", false)).isNull();
         assertThatThrownBy(() -> LegacyValueParser.parseAmountStrict("   ", "LN_ORIG_AMT", true))

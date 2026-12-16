@@ -15,7 +15,7 @@ public final class LegacyValueParser {
             DateTimeFormatter.ofPattern("MM/dd/uuuu").withResolverStyle(ResolverStyle.STRICT);
 
     private static final Pattern STRICT_AMOUNT_PATTERN =
-            Pattern.compile("^[+-]?(?:\\d+(?:\\.\\d+)?|\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?)$");
+            Pattern.compile("^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+|\\d{1,3}(?:,\\d{3})+(?:\\.\\d*)?)$");
 
     private LegacyValueParser() {
     }
