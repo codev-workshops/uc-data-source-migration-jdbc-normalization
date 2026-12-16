@@ -7,11 +7,15 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.regex.Pattern;
 
 public final class LegacyValueParser {
 
     public static final DateTimeFormatter LEGACY_DATE_FORMAT =
             DateTimeFormatter.ofPattern("MM/dd/uuuu").withResolverStyle(ResolverStyle.STRICT);
+
+    private static final Pattern STRICT_AMOUNT_PATTERN =
+            Pattern.compile("^[+-]?(?:\\d+(?:\\.\\d+)?|\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?)$");
 
     private LegacyValueParser() {
     }
@@ -27,8 +31,12 @@ public final class LegacyValueParser {
             }
             return null;
         }
+        String trimmed = value.trim();
+        if (!STRICT_AMOUNT_PATTERN.matcher(trimmed).matches()) {
+            throw new LegacyParseException(column, value, "Malformed amount: " + value);
+        }
         try {
-            return new BigDecimal(value.replace(",", "").trim()).setScale(2, RoundingMode.HALF_UP);
+            return new BigDecimal(trimmed.replace(",", "")).setScale(2, RoundingMode.HALF_UP);
         } catch (NumberFormatException ex) {
             throw new LegacyParseException(column, value, "Malformed amount: " + value, ex);
         }

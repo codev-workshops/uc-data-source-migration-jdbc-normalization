@@ -24,6 +24,15 @@ class LegacyValueParserTest {
         assertThatThrownBy(() -> LegacyValueParser.parseAmountStrict("abc", "LN_ORIG_AMT", false))
                 .isInstanceOf(LegacyParseException.class)
                 .hasMessageContaining("Malformed amount");
+        assertThatThrownBy(() -> LegacyValueParser.parseAmountStrict("1,23", "LN_ORIG_AMT", true))
+                .isInstanceOf(LegacyParseException.class)
+                .hasMessageContaining("Malformed amount");
+        assertThatThrownBy(() -> LegacyValueParser.parseAmountStrict("1,,000", "LN_ORIG_AMT", true))
+                .isInstanceOf(LegacyParseException.class)
+                .hasMessageContaining("Malformed amount");
+        assertThatThrownBy(() -> LegacyValueParser.parseAmountStrict(",500", "LN_ORIG_AMT", true))
+                .isInstanceOf(LegacyParseException.class)
+                .hasMessageContaining("Malformed amount");
     }
 
     @Test
