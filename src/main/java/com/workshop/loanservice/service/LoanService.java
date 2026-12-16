@@ -14,6 +14,8 @@ import com.workshop.loanservice.repository.PaymentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -120,12 +122,16 @@ public class LoanService {
         dto.setLoanAccountNumber(pmt.getLoanAccount().getAccountNumber());
         dto.setPaymentDate(LegacyValueParser.formatLegacyDate(pmt.getPaymentDate()));
         dto.setTotalAmount(pmt.getTotalAmount());
-        dto.setPrincipalAmount(pmt.getPrincipalAmount());
-        dto.setInterestAmount(pmt.getInterestAmount());
-        dto.setEscrowAmount(pmt.getEscrowAmount());
-        dto.setLateFee(pmt.getLateFee());
+        dto.setPrincipalAmount(zeroIfNull(pmt.getPrincipalAmount()));
+        dto.setInterestAmount(zeroIfNull(pmt.getInterestAmount()));
+        dto.setEscrowAmount(zeroIfNull(pmt.getEscrowAmount()));
+        dto.setLateFee(zeroIfNull(pmt.getLateFee()));
         dto.setType(LegacyValueParser.normalizePaymentTypeForDto(pmt.getType()));
         dto.setStatus(LegacyValueParser.normalizePaymentStatusForDto(pmt.getStatus()));
         return dto;
+    }
+
+    private static BigDecimal zeroIfNull(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
     }
 }
