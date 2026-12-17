@@ -120,7 +120,7 @@ public class LegacyToModernMigrator {
                                   Consumer<L> migrateRow) {
         for (L legacy : legacyRows) {
             result.recordLegacyRow();
-            String id = legacyId.apply(legacy);
+            String id = text(legacyId.apply(legacy));
             if (alreadyMigrated.test(id)) {
                 result.recordDuplicate();
                 continue;
@@ -176,10 +176,10 @@ public class LegacyToModernMigrator {
     private LoanAccount toLoanAccount(LegacyLoanAccount legacy) {
         LoanAccount account = new LoanAccount();
         account.setAccountNumber(required("LN_ACCT_NBR", text(legacy.getLoanAccountNumber())));
-        account.setBorrower(borrowerRepository.findByExternalId(legacy.getBorrowerId())
+        account.setBorrower(borrowerRepository.findByExternalId(text(legacy.getBorrowerId()))
                 .orElseThrow(() -> new LegacyDataException("BORR_ID", legacy.getBorrowerId(),
                         "no borrower with this id in CDW_BORR_MSTR")));
-        account.setProduct(loanProductRepository.findByCode(legacy.getProductCode())
+        account.setProduct(loanProductRepository.findByCode(text(legacy.getProductCode()))
                 .orElseThrow(() -> new LegacyDataException("PROD_CD", legacy.getProductCode(),
                         "no product with this code in CDW_LN_PROD")));
         account.setOriginalAmount(required("LN_ORIG_AMT", amount("LN_ORIG_AMT", legacy.getOriginalAmount(), 12, 2)));
@@ -209,7 +209,7 @@ public class LegacyToModernMigrator {
     private Payment toPayment(LegacyPayment legacy) {
         Payment payment = new Payment();
         payment.setExternalId(required("PMT_SEQ_NBR", text(legacy.getPaymentSequenceNumber())));
-        payment.setLoanAccount(loanAccountRepository.findByAccountNumber(legacy.getLoanAccountNumber())
+        payment.setLoanAccount(loanAccountRepository.findByAccountNumber(text(legacy.getLoanAccountNumber()))
                 .orElseThrow(() -> new LegacyDataException("LN_ACCT_NBR", legacy.getLoanAccountNumber(),
                         "no migrated loan account with this number")));
         payment.setPaymentDate(required("PMT_DT", date("PMT_DT", legacy.getPaymentDate())));
