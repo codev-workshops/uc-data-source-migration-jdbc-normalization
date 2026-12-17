@@ -1,4 +1,4 @@
-package com.workshop.loanservice.entity;
+package com.workshop.loanservice.entity.legacy;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -7,7 +7,9 @@ import jakarta.persistence.Table;
 
 /**
  * Maps to the legacy CDW_LN_PROD table.
+ * @deprecated Legacy CDW source, read only by {@link com.workshop.loanservice.migration.LegacyToModernMigrator}.
  */
+@Deprecated
 @Entity
 @Table(name = "CDW_LN_PROD")
 public class LegacyLoanProduct {

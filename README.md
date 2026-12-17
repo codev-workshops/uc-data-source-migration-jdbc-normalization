@@ -16,17 +16,23 @@ This app manages loan data: borrowers, loan products, loan accounts, and payment
 │                  │          │
 │              Repositories   │
 │                  │          │
-│         Legacy DataSource   │  ← YOU ARE HERE
-│         (H2 / legacy schema)│
-│                             │
-│         Modern DataSource   │  ← MIGRATE TO HERE
+│         Modern DataSource   │  ← API reads from here
 │         (H2 / modern schema)│
+│                  ▲          │
+│      LegacyToModernMigrator │  (runs at startup)
+│                  │          │
+│         Legacy DataSource   │  (deprecated, migration source)
+│         (H2 / legacy schema)│
 └─────────────────────────────┘
 ```
 
-## Current State (Legacy)
+## Migration Status
 
-The app connects to legacy tables:
+The app reads from the modern schema. Legacy data is copied into it at startup. See [DATA_SOURCE_MIGRATION_NOTES.md](DATA_SOURCE_MIGRATION_NOTES.md).
+
+## Source State (Legacy)
+
+Legacy tables (migration source):
 - `CDW_BORR_MSTR` — Borrower master (denormalized, cryptic columns)
 - `CDW_LN_PROD` — Loan products
 - `CDW_LN_ACCT` — Loan accounts (wide table with embedded borrower data)
@@ -36,7 +42,7 @@ See `data/legacy-schema/` for full DDL and `data/mappings/` for column-level map
 
 ## Target State (Modern)
 
-Migrate to normalized tables:
+Normalized tables the API reads from:
 - `borrowers` — Clean borrower records
 - `loan_products` — Product catalog
 - `loan_accounts` — Normalized loan accounts with foreign keys
@@ -47,7 +53,7 @@ See `data/modern-schema/` for target DDL.
 ## Quick Start
 
 ```bash
-./mvnw spring-boot:run
+mvn spring-boot:run
 ```
 
 The app runs on `http://localhost:8080` with endpoints:
@@ -55,14 +61,14 @@ The app runs on `http://localhost:8080` with endpoints:
 - `GET /api/loans/{id}` — Get loan details
 - `GET /api/borrowers` — List borrowers
 - `GET /api/borrowers/{id}` — Get borrower with loans
-- `GET /api/payments/loan/{loanId}` — Payment history for a loan
+- `GET /api/loans/{loanId}/payments` — Payment history for a loan
 
 ## Tech Stack
 
 - Java 17
 - Spring Boot 3.2
 - Spring Data JPA
-- H2 (in-memory, simulating legacy DW)
+- H2 (in-memory; one database for the legacy DW, one for the modern schema)
 - Maven
 
 ## License
