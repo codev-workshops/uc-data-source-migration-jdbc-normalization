@@ -2,6 +2,7 @@ package com.workshop.loanservice.migration;
 
 import com.workshop.loanservice.entity.modern.Borrower;
 import com.workshop.loanservice.repository.modern.BorrowerRepository;
+import com.workshop.loanservice.repository.modern.LoanAccountRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -21,6 +22,7 @@ class LegacyToModernMigratorEdgeCaseTest {
 
     @Autowired private LegacyToModernMigrator migrator;
     @Autowired private BorrowerRepository borrowerRepository;
+    @Autowired private LoanAccountRepository loanAccountRepository;
     @Autowired @Qualifier("legacyDataSource") private DataSource legacyDataSource;
 
     @Test
@@ -37,22 +39,32 @@ class LegacyToModernMigratorEdgeCaseTest {
         // Payment with an unknown status code
         legacy.update("INSERT INTO CDW_PMT_HIST VALUES ('PMT-BAD-STAT', 'LN-2019-00142', '10/15/2025', '1,487.02', '0.00', '0.00', '0.00', '0.00', 'REG', 'XYZ', NULL, NULL, NULL, NULL)");
 
+        // Valid borrower and loan whose keys carry padding
+        legacy.update("INSERT INTO CDW_BORR_MSTR VALUES (' B-90003 ', 'Padded', 'Key', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'ACT', 'PRI')");
+        legacy.update("INSERT INTO CDW_LN_ACCT VALUES ('LN-PADDED', 'B-90003 ', 'Padded', 'Key', '0000', ' FXD30', '100,000', '90,000.00', '4.000', '360', '477.42', '01/01/2020', '01/01/2050', '02/01/2020', '01/01/2026', 'ACT', '0', '0.00', '80.0', '1 Somewhere', 'Somewhere', 'NV', '00000', 'SFR', '125,000', '01/01/2020', '01/01/2020')");
+        // Rate with more decimal places than DECIMAL(5,3)
+        legacy.update("INSERT INTO CDW_LN_ACCT VALUES ('LN-BAD-RATE', 'B-10001', 'Bad', 'Rate', '0000', 'FXD30', '100,000', '90,000.00', '4.1255', '360', '477.42', '01/01/2020', '01/01/2050', '02/01/2020', '01/01/2026', 'ACT', '0', '0.00', '80.0', '1 Nowhere', 'Nowhere', 'NV', '00000', 'SFR', '125,000', '01/01/2020', '01/01/2020')");
+        // Payment amount too large for DECIMAL(10,2)
+        legacy.update("INSERT INTO CDW_PMT_HIST VALUES ('PMT-TOO-BIG', 'LN-2019-00142', '10/15/2025', '123,456,789.00', '0.00', '0.00', '0.00', '0.00', 'REG', 'PST', NULL, NULL, NULL, NULL)");
+
         MigrationReport first = migrator.migrate();
 
         assertThat(first.isValid()).isFalse();
-        assertCounts(first.getTable("borrowers"), 7, 6, 0, 1);
+        assertCounts(first.getTable("borrowers"), 8, 7, 0, 1);
         assertCounts(first.getTable("loan_products"), 5, 5, 0, 0);
-        assertCounts(first.getTable("loan_accounts"), 6, 5, 0, 1);
-        assertCounts(first.getTable("payments"), 12, 10, 0, 2);
+        assertCounts(first.getTable("loan_accounts"), 8, 6, 0, 2);
+        assertCounts(first.getTable("payments"), 13, 10, 0, 3);
         assertThat(first.getTable("borrowers").getFailures()).singleElement().asString()
                 .contains("B-90001", "BORR_DOB_DT");
-        assertThat(first.getTable("loan_accounts").getFailures()).singleElement().asString()
-                .contains("LN-ORPHAN", "B-99999");
+        assertThat(first.getTable("loan_accounts").getFailures())
+                .anySatisfy(f -> assertThat(f).contains("LN-ORPHAN", "B-99999"))
+                .anySatisfy(f -> assertThat(f).contains("LN-BAD-RATE", "LN_INT_RT"));
         assertThat(first.getTable("payments").getFailures())
+                .anySatisfy(f -> assertThat(f).contains("PMT-TOO-BIG", "PMT_AMT"))
                 .anySatisfy(f -> assertThat(f).contains("PMT-BAD-AMT", "PMT_AMT"))
                 .anySatisfy(f -> assertThat(f).contains("PMT-BAD-STAT", "XYZ"));
         assertThat(first.getDiscrepancies())
-                .anySatisfy(d -> assertThat(d).contains("borrowers row count: legacy=7 modern=6"))
+                .anySatisfy(d -> assertThat(d).contains("borrowers row count: legacy=8 modern=7"))
                 .anySatisfy(d -> assertThat(d).contains("loan_accounts.original_amount"))
                 .anySatisfy(d -> assertThat(d).contains("payments.total_amount"));
 
@@ -61,12 +73,15 @@ class LegacyToModernMigratorEdgeCaseTest {
         assertThat(sparse.getAnnualIncome()).isNull();
         assertThat(sparse.getDateOfBirth()).isNull();
 
+        assertThat(loanAccountRepository.findByBorrowerExternalIdOrderByIdAsc("B-90003"))
+                .extracting(a -> a.getAccountNumber()).containsExactly("LN-PADDED");
+
         MigrationReport rerun = migrator.migrate();
 
-        assertCounts(rerun.getTable("borrowers"), 7, 0, 6, 1);
+        assertCounts(rerun.getTable("borrowers"), 8, 0, 7, 1);
         assertCounts(rerun.getTable("loan_products"), 5, 0, 5, 0);
-        assertCounts(rerun.getTable("loan_accounts"), 6, 0, 5, 1);
-        assertCounts(rerun.getTable("payments"), 12, 0, 10, 2);
+        assertCounts(rerun.getTable("loan_accounts"), 8, 0, 6, 2);
+        assertCounts(rerun.getTable("payments"), 13, 0, 10, 3);
     }
 
     private static void assertCounts(MigrationReport.TableResult result,
