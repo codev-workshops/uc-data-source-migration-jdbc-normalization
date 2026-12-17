@@ -101,7 +101,7 @@ public final class LegacyValueParser {
         BigDecimal normalized = value.stripTrailingZeros();
         if (normalized.scale() > scale
                 || normalized.precision() - normalized.scale() > precision - scale) {
-            throw new LegacyDataException(field, value.toPlainString(),
+            throw new LegacyDataException(field, value.toString(),
                     "does not fit DECIMAL(" + precision + "," + scale + ")");
         }
         return value;

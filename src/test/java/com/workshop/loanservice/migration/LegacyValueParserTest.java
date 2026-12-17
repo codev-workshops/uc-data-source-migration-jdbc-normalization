@@ -20,6 +20,17 @@ class LegacyValueParserTest {
     }
 
     @Test
+    void rejectsValuesThatDoNotFitTheColumn() {
+        assertThat(LegacyValueParser.decimal("f", "4.125", 5, 3)).isEqualByComparingTo("4.125");
+        assertThatThrownBy(() -> LegacyValueParser.decimal("LN_INT_RT", "4.1255", 5, 3))
+                .isInstanceOf(LegacyDataException.class).hasMessageContaining("DECIMAL(5,3)");
+        assertThatThrownBy(() -> LegacyValueParser.amount("PMT_AMT", "123,456,789.00", 10, 2))
+                .isInstanceOf(LegacyDataException.class);
+        assertThatThrownBy(() -> LegacyValueParser.amount("PMT_AMT", "1E999999999", 10, 2))
+                .isInstanceOf(LegacyDataException.class).hasMessageContaining("1E+999999999");
+    }
+
+    @Test
     void parsesDatesStrictly() {
         assertThat(LegacyValueParser.date("f", "02/28/1990")).isEqualTo(LocalDate.of(1990, 2, 28));
         assertThat(LegacyValueParser.date("f", null)).isNull();
