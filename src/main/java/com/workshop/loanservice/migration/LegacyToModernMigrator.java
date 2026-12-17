@@ -141,8 +141,8 @@ public class LegacyToModernMigrator {
         product.setType(required("PROD_TYP_CD", text(legacy.getTypeCode())));
         product.setTermMonths(required("PROD_TERM_MOS", integer("PROD_TERM_MOS", legacy.getTermMonths())));
         product.setRateType(required("PROD_RT_TYP", text(legacy.getRateType())));
-        product.setMinAmount(amount("PROD_MIN_AMT", legacy.getMinAmount()));
-        product.setMaxAmount(amount("PROD_MAX_AMT", legacy.getMaxAmount()));
+        product.setMinAmount(amount("PROD_MIN_AMT", legacy.getMinAmount(), 12, 2));
+        product.setMaxAmount(amount("PROD_MAX_AMT", legacy.getMaxAmount(), 12, 2));
         product.setActive(LegacyValueParser.productActive("PROD_STAT_CD", legacy.getStatusCode()));
         product.setEffectiveDate(date("PROD_EFF_DT", legacy.getEffectiveDate()));
         product.setExpirationDate(date("PROD_EXP_DT", legacy.getExpirationDate()));
@@ -166,7 +166,7 @@ public class LegacyToModernMigrator {
         borrower.setEmail(text(legacy.getEmail()));
         borrower.setCreditScore(integer("BORR_CRDT_SCR", legacy.getCreditScore()));
         borrower.setEmploymentStatus(text(legacy.getEmploymentStatus()));
-        borrower.setAnnualIncome(amount("BORR_ANN_INCM", legacy.getAnnualIncome()));
+        borrower.setAnnualIncome(amount("BORR_ANN_INCM", legacy.getAnnualIncome(), 12, 2));
         borrower.setStatus(LegacyValueParser.borrowerStatus("BORR_STAT_CD", legacy.getStatusCode()));
         borrower.setCreatedAt(timestamp("BORR_CRET_DT", legacy.getCreatedDate()));
         borrower.setUpdatedAt(timestamp("BORR_UPDT_DT", legacy.getUpdatedDate()));
@@ -182,25 +182,25 @@ public class LegacyToModernMigrator {
         account.setProduct(loanProductRepository.findByCode(legacy.getProductCode())
                 .orElseThrow(() -> new LegacyDataException("PROD_CD", legacy.getProductCode(),
                         "no product with this code in CDW_LN_PROD")));
-        account.setOriginalAmount(required("LN_ORIG_AMT", amount("LN_ORIG_AMT", legacy.getOriginalAmount())));
-        account.setCurrentBalance(required("LN_CURR_BAL", amount("LN_CURR_BAL", legacy.getCurrentBalance())));
-        account.setInterestRate(required("LN_INT_RT", decimal("LN_INT_RT", legacy.getInterestRate())));
+        account.setOriginalAmount(required("LN_ORIG_AMT", amount("LN_ORIG_AMT", legacy.getOriginalAmount(), 12, 2)));
+        account.setCurrentBalance(required("LN_CURR_BAL", amount("LN_CURR_BAL", legacy.getCurrentBalance(), 12, 2)));
+        account.setInterestRate(required("LN_INT_RT", decimal("LN_INT_RT", legacy.getInterestRate(), 5, 3)));
         account.setTermMonths(required("LN_TERM_MOS", integer("LN_TERM_MOS", legacy.getTermMonths())));
-        account.setMonthlyPayment(required("LN_PMT_AMT", amount("LN_PMT_AMT", legacy.getMonthlyPayment())));
+        account.setMonthlyPayment(required("LN_PMT_AMT", amount("LN_PMT_AMT", legacy.getMonthlyPayment(), 10, 2)));
         account.setOriginationDate(required("LN_ORIG_DT", date("LN_ORIG_DT", legacy.getOriginationDate())));
         account.setMaturityDate(required("LN_MAT_DT", date("LN_MAT_DT", legacy.getMaturityDate())));
         account.setFirstPaymentDate(date("LN_1ST_PMT_DT", legacy.getFirstPaymentDate()));
         account.setNextPaymentDate(date("LN_NXT_PMT_DT", legacy.getNextPaymentDate()));
         account.setStatus(LegacyValueParser.loanStatus("LN_STAT_CD", legacy.getStatusCode()));
         account.setDelinquencyDays(integer("LN_DLQ_DAYS", legacy.getDelinquencyDays()));
-        account.setEscrowBalance(amount("LN_ESCROW_BAL", legacy.getEscrowBalance()));
-        account.setLtvPercent(decimal("LN_LTV_PCT", legacy.getLtvPercent()));
+        account.setEscrowBalance(amount("LN_ESCROW_BAL", legacy.getEscrowBalance(), 10, 2));
+        account.setLtvPercent(decimal("LN_LTV_PCT", legacy.getLtvPercent(), 5, 2));
         account.setPropertyAddress(text(legacy.getPropertyAddress()));
         account.setPropertyCity(text(legacy.getPropertyCity()));
         account.setPropertyState(text(legacy.getPropertyState()));
         account.setPropertyZip(text(legacy.getPropertyZip()));
         account.setPropertyType(LegacyValueParser.propertyType(legacy.getPropertyType()));
-        account.setAppraisedValue(amount("PROP_APRS_VAL", legacy.getAppraisedValue()));
+        account.setAppraisedValue(amount("PROP_APRS_VAL", legacy.getAppraisedValue(), 12, 2));
         account.setCreatedAt(timestamp("LN_CRET_DT", legacy.getCreatedDate()));
         account.setUpdatedAt(timestamp("LN_UPDT_DT", legacy.getUpdatedDate()));
         return account;
@@ -213,11 +213,11 @@ public class LegacyToModernMigrator {
                 .orElseThrow(() -> new LegacyDataException("LN_ACCT_NBR", legacy.getLoanAccountNumber(),
                         "no migrated loan account with this number")));
         payment.setPaymentDate(required("PMT_DT", date("PMT_DT", legacy.getPaymentDate())));
-        payment.setTotalAmount(required("PMT_AMT", amount("PMT_AMT", legacy.getTotalAmount())));
-        payment.setPrincipalAmount(amount("PMT_PRIN_AMT", legacy.getPrincipalAmount()));
-        payment.setInterestAmount(amount("PMT_INT_AMT", legacy.getInterestAmount()));
-        payment.setEscrowAmount(amount("PMT_ESCROW_AMT", legacy.getEscrowAmount()));
-        payment.setLateFee(amount("PMT_LATE_FEE", legacy.getLateFee()));
+        payment.setTotalAmount(required("PMT_AMT", amount("PMT_AMT", legacy.getTotalAmount(), 10, 2)));
+        payment.setPrincipalAmount(amount("PMT_PRIN_AMT", legacy.getPrincipalAmount(), 10, 2));
+        payment.setInterestAmount(amount("PMT_INT_AMT", legacy.getInterestAmount(), 10, 2));
+        payment.setEscrowAmount(amount("PMT_ESCROW_AMT", legacy.getEscrowAmount(), 10, 2));
+        payment.setLateFee(amount("PMT_LATE_FEE", legacy.getLateFee(), 10, 2));
         payment.setType(required("PMT_TYP_CD", LegacyValueParser.paymentType("PMT_TYP_CD", legacy.getTypeCode())));
         payment.setStatus(required("PMT_STAT_CD", LegacyValueParser.paymentStatus("PMT_STAT_CD", legacy.getStatusCode())));
         payment.setReceivedDate(date("PMT_RECV_DT", legacy.getReceivedDate()));

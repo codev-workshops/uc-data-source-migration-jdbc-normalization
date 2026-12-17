@@ -86,6 +86,27 @@ public final class LegacyValueParser {
         }
     }
 
+    /** Parses an amount and rejects values that don't fit a {@code DECIMAL(precision, scale)} column. */
+    public static BigDecimal amount(String field, String value, int precision, int scale) {
+        return fit(field, amount(field, value), precision, scale);
+    }
+
+    /** Parses a decimal and rejects values that don't fit a {@code DECIMAL(precision, scale)} column. */
+    public static BigDecimal decimal(String field, String value, int precision, int scale) {
+        return fit(field, decimal(field, value), precision, scale);
+    }
+
+    private static BigDecimal fit(String field, BigDecimal value, int precision, int scale) {
+        if (value == null) return null;
+        BigDecimal normalized = value.stripTrailingZeros();
+        if (normalized.scale() > scale
+                || normalized.precision() - normalized.scale() > precision - scale) {
+            throw new LegacyDataException(field, value.toPlainString(),
+                    "does not fit DECIMAL(" + precision + "," + scale + ")");
+        }
+        return value;
+    }
+
     public static Integer integer(String field, String value) {
         if (isBlank(value)) return null;
         try {

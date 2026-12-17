@@ -35,6 +35,7 @@ Startup sequence:
 | Blank / NULL optional value | Stored as `NULL` |
 | Blank required value (NOT NULL column) | Row is skipped and reported as a failure |
 | Malformed date, number or unknown status/type code | Row is skipped and reported (field, value, reason) |
+| Number that doesn't fit its `DECIMAL(p,s)` column (too many decimal places or digits) | Row is skipped and reported, instead of being rounded or failing the insert |
 | FK target missing (e.g. loan for a borrower that isn't in the migrated data) | Row is skipped and reported |
 | Row already in the modern schema (same natural key) | Skipped as duplicate, so re-runs are idempotent |
 | Unknown property type code | Raw code is kept (same as the legacy API) |
