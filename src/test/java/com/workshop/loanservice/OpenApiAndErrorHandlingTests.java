@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -101,5 +102,25 @@ class OpenApiAndErrorHandlingTests {
         .andExpect(jsonPath("$.error").value("Not Found"))
         .andExpect(jsonPath("$.message").value("Borrower not found: UNKNOWN-999"))
         .andExpect(jsonPath("$.path").value("/api/borrowers/UNKNOWN-999"));
+  }
+
+  @Test
+  void unknownPathReturns404Not500() throws Exception {
+    mockMvc
+        .perform(get("/api/does-not-exist"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.error").value("Not Found"))
+        .andExpect(jsonPath("$.path").value("/api/does-not-exist"));
+  }
+
+  @Test
+  void unsupportedHttpMethodReturns405Not500() throws Exception {
+    mockMvc
+        .perform(post("/api/loans"))
+        .andExpect(status().isMethodNotAllowed())
+        .andExpect(jsonPath("$.status").value(405))
+        .andExpect(jsonPath("$.error").value("Method Not Allowed"))
+        .andExpect(jsonPath("$.path").value("/api/loans"));
   }
 }
