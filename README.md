@@ -24,9 +24,13 @@ This app manages loan data: borrowers, loan products, loan accounts, and payment
 └─────────────────────────────┘
 ```
 
-## Current State (Legacy)
+## Migration Status
 
-The app connects to legacy tables:
+The app now reads the modern schema. Legacy `CDW_*` tables are still created and seeded in the same H2 database and are copied into the modern tables at startup by an idempotent migration. See `DATA_SOURCE_MIGRATION_NOTES.md` for details.
+
+## Legacy Source
+
+The legacy tables:
 - `CDW_BORR_MSTR` — Borrower master (denormalized, cryptic columns)
 - `CDW_LN_PROD` — Loan products
 - `CDW_LN_ACCT` — Loan accounts (wide table with embedded borrower data)
@@ -34,20 +38,21 @@ The app connects to legacy tables:
 
 See `data/legacy-schema/` for full DDL and `data/mappings/` for column-level mappings.
 
-## Target State (Modern)
+## Modern Schema
 
-Migrate to normalized tables:
+Normalized tables read by the application:
 - `borrowers` — Clean borrower records
 - `loan_products` — Product catalog
 - `loan_accounts` — Normalized loan accounts with foreign keys
 - `payments` — Payment records
 
-See `data/modern-schema/` for target DDL.
+See `src/main/resources/schema-modern.sql` for the DDL the app loads (based on `data/modern-schema/`, plus `payments.external_id`).
 
 ## Quick Start
 
 ```bash
-./mvnw spring-boot:run
+./mvnw spring-boot:run   # run the app
+./mvnw test              # run the test suite
 ```
 
 The app runs on `http://localhost:8080` with endpoints:
@@ -55,14 +60,34 @@ The app runs on `http://localhost:8080` with endpoints:
 - `GET /api/loans/{id}` — Get loan details
 - `GET /api/borrowers` — List borrowers
 - `GET /api/borrowers/{id}` — Get borrower with loans
-- `GET /api/payments/loan/{loanId}` — Payment history for a loan
+- `GET /api/loans/{loanId}/payments` — Payment history for a loan
+
+### Dual-read mode
+
+A runtime flag chooses which schema serves the API: `modern` (default), `legacy`, or `shadow` (serves legacy, also reads modern and records any difference).
+
+```bash
+curl localhost:8080/admin/read-mode                       # current mode + shadow stats
+curl -X PUT 'localhost:8080/admin/read-mode?mode=shadow'  # switch without restart
+curl -X DELETE localhost:8080/admin/read-mode/shadow-stats
+```
+
+Set the startup mode with `loanservice.read-mode`. The admin endpoint has no authentication and is controlled by `loanservice.read-mode.admin-enabled`. See `DATA_SOURCE_MIGRATION_NOTES.md`.
+
+### Reconciliation queries
+
+`src/main/resources/reconciliation/reconciliation.sql` compares legacy and modern data (row counts, every column, money totals, foreign keys, payment-total rules). Paste it into the H2 console at `/h2-console` (JDBC URL `jdbc:h2:mem:legacydw`, user `sa`). `CHECK` blocks return no rows when the data matches.
+
+### Performance benchmark
+
+`./mvnw test -Dtest=SchemaQueryBenchmark -Dbenchmark=true` times 8 equivalent queries on the legacy VARCHAR schema, the legacy schema with indexes added, and the typed modern schema, at 1k/10k/100k payments. Results go to `target/benchmark-results.md`. The findings are in `DATA_SOURCE_MIGRATION_NOTES.md`.
 
 ## Tech Stack
 
 - Java 17
 - Spring Boot 3.2
 - Spring Data JPA
-- H2 (in-memory, simulating legacy DW)
+- H2 (in-memory; one database holding the legacy and modern schemas)
 - Maven
 
 ## License

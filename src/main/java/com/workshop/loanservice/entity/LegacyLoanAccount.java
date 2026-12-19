@@ -8,7 +8,12 @@ import jakarta.persistence.Table;
 /**
  * Maps to the legacy CDW_LN_ACCT table.
  * Note the denormalized borrower fields embedded in the loan record.
+ *
+ * @deprecated Legacy CDW source, kept for reference and as the input to
+ *             {@link com.workshop.loanservice.migration.LegacyDataMigrationService}. Also read by
+ *             {@link com.workshop.loanservice.service.LegacyLoanReadSource} in the LEGACY and SHADOW read modes.
  */
+@Deprecated
 @Entity
 @Table(name = "CDW_LN_ACCT")
 public class LegacyLoanAccount {
