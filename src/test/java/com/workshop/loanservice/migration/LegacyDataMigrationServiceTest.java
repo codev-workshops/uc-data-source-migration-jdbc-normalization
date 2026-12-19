@@ -136,6 +136,44 @@ class LegacyDataMigrationServiceTest {
 
     @Test
     @Transactional
+    void valuesThatDoNotFitTheModernColumnRejectOnlyTheirRow() {
+        jdbc.update("INSERT INTO CDW_PMT_HIST (PMT_SEQ_NBR, LN_ACCT_NBR, PMT_DT, PMT_AMT, PMT_TYP_CD, PMT_STAT_CD) "
+                + "VALUES ('PMT-SCALE', 'LN-2019-00142', '12/01/2025', '100.125', 'REG', 'PST')");
+        jdbc.update("INSERT INTO CDW_PMT_HIST (PMT_SEQ_NBR, LN_ACCT_NBR, PMT_DT, PMT_AMT, PMT_TYP_CD, PMT_STAT_CD) "
+                + "VALUES ('PMT-OVERFLOW', 'LN-2019-00142', '12/01/2025', '123,456,789.00', 'REG', 'PST')");
+        jdbc.update("INSERT INTO CDW_PMT_HIST (PMT_SEQ_NBR, LN_ACCT_NBR, PMT_DT, PMT_AMT, PMT_TYP_CD, PMT_STAT_CD) "
+                + "VALUES ('PMT-FITS', 'LN-2019-00142', '12/02/2025', '99,999,999.99', 'REG', 'PST')");
+
+        MigrationReport report = migrationService.migrate();
+
+        assertThat(report.table(PAYMENTS).getInserted()).isEqualTo(1);
+        assertThat(report.table(PAYMENTS).getRejected()).isEqualTo(2);
+        assertThat(report.getErrors()).anyMatch(e -> e.contains("PMT-SCALE") && e.contains("DECIMAL(10,2)"));
+        assertThat(report.getErrors()).anyMatch(e -> e.contains("PMT-OVERFLOW") && e.contains("DECIMAL(10,2)"));
+        assertThat(payments.count()).isEqualTo(11);
+    }
+
+    @Test
+    @Transactional
+    void keysThatOnlyDifferBySpacesAreRejectedNotMerged() {
+        jdbc.update("INSERT INTO CDW_BORR_MSTR (BORR_ID, BORR_FST_NM, BORR_LST_NM) VALUES ('B-AMB', 'Ann', 'One')");
+        jdbc.update("INSERT INTO CDW_BORR_MSTR (BORR_ID, BORR_FST_NM, BORR_LST_NM) VALUES ('B-AMB ', 'Bob', 'Two')");
+        jdbc.update("INSERT INTO CDW_LN_ACCT (LN_ACCT_NBR, BORR_ID, PROD_CD, LN_ORIG_AMT, LN_CURR_BAL, LN_INT_RT, "
+                + "LN_TERM_MOS, LN_PMT_AMT, LN_ORIG_DT, LN_MAT_DT) SELECT 'LN-AMB', 'B-AMB ', PROD_CD, '1,000.00', "
+                + "'900.00', '5.000', '12', '90.00', '01/01/2025', '01/01/2026' FROM CDW_LN_PROD LIMIT 1");
+
+        MigrationReport report = migrationService.migrate();
+
+        assertThat(report.table(BORROWERS).getRejected()).isEqualTo(2);
+        assertThat(report.getErrors()).anyMatch(e -> e.contains("[B-AMB]") && e.contains("BORR_ID"));
+        assertThat(report.getErrors()).anyMatch(e -> e.contains("[B-AMB ]") && e.contains("BORR_ID"));
+        assertThat(report.getErrors()).anyMatch(e -> e.contains("LN-AMB") && e.contains("BORR_ID"));
+        assertThat(borrowers.findByExternalId("B-AMB")).isEmpty();
+        assertThat(accounts.count()).isEqualTo(5);
+    }
+
+    @Test
+    @Transactional
     void paymentsSortByRealDateAcrossYears() {
         // As MM/DD/YYYY strings "01/15/2026" sorts before "12/15/2025"; as DATEs it is the newest.
         jdbc.update("INSERT INTO CDW_PMT_HIST (PMT_SEQ_NBR, LN_ACCT_NBR, PMT_DT, PMT_AMT, PMT_TYP_CD, PMT_STAT_CD) "

@@ -63,6 +63,39 @@ public final class LegacyValueParser {
         return require(column, value, decimal(column, value));
     }
 
+    /** Parses an amount and rejects it unless it fits the target {@code DECIMAL(precision, scale)} column. */
+    public static BigDecimal amount(String column, String value, int precision, int scale) {
+        return fit(column, value, amount(column, value), precision, scale);
+    }
+
+    public static BigDecimal requiredAmount(String column, String value, int precision, int scale) {
+        return require(column, value, amount(column, value, precision, scale));
+    }
+
+    /** Parses a decimal and rejects it unless it fits the target {@code DECIMAL(precision, scale)} column. */
+    public static BigDecimal decimal(String column, String value, int precision, int scale) {
+        return fit(column, value, decimal(column, value), precision, scale);
+    }
+
+    public static BigDecimal requiredDecimal(String column, String value, int precision, int scale) {
+        return require(column, value, decimal(column, value, precision, scale));
+    }
+
+    /**
+     * The database would silently round extra decimal places and fail the whole insert on too many
+     * integer digits, so both are rejected here as malformed values instead.
+     */
+    private static BigDecimal fit(String column, String raw, BigDecimal parsed, int precision, int scale) {
+        if (parsed == null) return null;
+        BigDecimal stripped = parsed.stripTrailingZeros();
+        int integerDigits = stripped.precision() - stripped.scale();
+        if (stripped.scale() > scale || integerDigits > precision - scale) {
+            throw new MalformedLegacyValueException(column, raw,
+                    "does not fit DECIMAL(" + precision + "," + scale + ")");
+        }
+        return parsed;
+    }
+
     public static Integer integer(String column, String value) {
         String v = text(value);
         if (v == null) return null;

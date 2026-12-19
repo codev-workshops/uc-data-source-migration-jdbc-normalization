@@ -72,4 +72,19 @@ class LegacyValueParserTest {
         assertThatThrownBy(() -> LegacyValueParser.activeFlag("C", "Y"))
                 .isInstanceOf(MalformedLegacyValueException.class);
     }
+
+    @Test
+    void rejectsValuesThatDoNotFitTheTargetColumn() {
+        assertThat(LegacyValueParser.amount("C", "285,000", 12, 2)).isEqualByComparingTo("285000");
+        assertThat(LegacyValueParser.amount("C", "99,999,999.990", 10, 2)).isEqualByComparingTo("99999999.99");
+        assertThat(LegacyValueParser.decimal("C", "4.750", 5, 3)).isEqualByComparingTo("4.75");
+        assertThat(LegacyValueParser.amount("C", " ", 10, 2)).isNull();
+
+        assertThatThrownBy(() -> LegacyValueParser.amount("C", "100.125", 10, 2))
+                .isInstanceOf(MalformedLegacyValueException.class).hasMessageContaining("DECIMAL(10,2)");
+        assertThatThrownBy(() -> LegacyValueParser.amount("C", "123,456,789.00", 10, 2))
+                .isInstanceOf(MalformedLegacyValueException.class);
+        assertThatThrownBy(() -> LegacyValueParser.requiredDecimal("C", "100.5", 5, 3))
+                .isInstanceOf(MalformedLegacyValueException.class);
+    }
 }

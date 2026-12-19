@@ -46,9 +46,11 @@ Changed from `none` so Hibernate checks every entity mapping (legacy and modern)
 
 - **Runs** at startup through `MigrationStartupRunner`. Set `loanservice.migration.run-on-startup=false` to turn it off. It's one transaction and processes tables in parent → child order: borrowers, products, loan accounts, payments.
 - **Idempotent:** a row whose natural key already exists in the modern table is skipped (`borrowers.external_id`, `loan_products.code`, `loan_accounts.account_number`, `payments.external_id`). Re-running inserts nothing (5/5/5/10 skipped).
+- **Keys are trimmed:** if two legacy keys become identical once surrounding spaces are removed (`"B-1"` and `"B-1 "`), both rows are rejected instead of being merged into one. Their child rows are then rejected as orphans.
 - **Type conversion:** `LegacyValueParser`:
   - Amounts: commas removed, then parsed to `BigDecimal` (`"1,487.02"` → `1487.02`). Badly grouped values such as `"12,34.5"` are rejected.
   - Dates: strict `MM/dd/uuuu` (`02/30/2020` and ISO strings are rejected). Timestamps are the date at midnight.
+  - Numbers must fit their modern `DECIMAL(p,s)` column. Extra decimal places (`"100.125"` into `DECIMAL(10,2)`) or too many integer digits reject the row. Otherwise H2 would silently round the value, or fail the insert and roll back the whole migration.
   - Integers and decimals are parsed strictly.
 - **Nulls:** blank or whitespace becomes `NULL`. Optional columns accept `NULL`.
 - **Malformed data:** an unparseable value, a missing required value (any `NOT NULL` modern column), or an unknown `PROD_STAT_CD` rejects the whole row. The row is reported in `MigrationReport.errors` as `table[legacyKey]: COLUMN='value': reason`, and the remaining rows still migrate. Rows are never partly written.

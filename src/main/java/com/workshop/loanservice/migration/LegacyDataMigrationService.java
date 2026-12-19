@@ -22,7 +22,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 import static com.workshop.loanservice.migration.LegacyValueParser.activeFlag;
@@ -101,8 +104,14 @@ public class LegacyDataMigrationService {
 
     private void migrateBorrowers(MigrationReport report) {
         Map<String, Borrower> existing = indexBy(borrowers.findAll(), Borrower::getExternalId);
-        for (LegacyBorrower legacy : legacyBorrowers.findAll()) {
+        List<LegacyBorrower> rows = legacyBorrowers.findAll();
+        Set<String> ambiguous = ambiguousKeys(rows, LegacyBorrower::getBorrowerId);
+        for (LegacyBorrower legacy : rows) {
             String key = text(legacy.getBorrowerId());
+            if (ambiguous.contains(key)) {
+                report.rejected(BORROWERS, String.valueOf(legacy.getBorrowerId()), ambiguousKeyMessage("BORR_ID"));
+                continue;
+            }
             if (key != null && existing.containsKey(key)) {
                 report.skippedExisting(BORROWERS);
                 continue;
@@ -124,7 +133,7 @@ public class LegacyDataMigrationService {
                 b.setEmail(text(legacy.getEmail()));
                 b.setCreditScore(integer("BORR_CRDT_SCR", legacy.getCreditScore()));
                 b.setEmploymentStatus(text(legacy.getEmploymentStatus()));
-                b.setAnnualIncome(amount("BORR_ANN_INCM", legacy.getAnnualIncome()));
+                b.setAnnualIncome(amount("BORR_ANN_INCM", legacy.getAnnualIncome(), 12, 2));
                 b.setStatus(expandCode(legacy.getStatusCode(), LegacyCodes.BORROWER_STATUS));
                 b.setCreatedAt(timestamp("BORR_CRET_DT", legacy.getCreatedDate()));
                 b.setUpdatedAt(timestamp("BORR_UPDT_DT", legacy.getUpdatedDate()));
@@ -138,8 +147,14 @@ public class LegacyDataMigrationService {
 
     private void migrateProducts(MigrationReport report) {
         Map<String, LoanProduct> existing = indexBy(products.findAll(), LoanProduct::getCode);
-        for (LegacyLoanProduct legacy : legacyProducts.findAll()) {
+        List<LegacyLoanProduct> rows = legacyProducts.findAll();
+        Set<String> ambiguous = ambiguousKeys(rows, LegacyLoanProduct::getProductCode);
+        for (LegacyLoanProduct legacy : rows) {
             String key = text(legacy.getProductCode());
+            if (ambiguous.contains(key)) {
+                report.rejected(LOAN_PRODUCTS, String.valueOf(legacy.getProductCode()), ambiguousKeyMessage("PROD_CD"));
+                continue;
+            }
             if (key != null && existing.containsKey(key)) {
                 report.skippedExisting(LOAN_PRODUCTS);
                 continue;
@@ -151,8 +166,8 @@ public class LegacyDataMigrationService {
                 p.setType(requiredText("PROD_TYP_CD", legacy.getTypeCode()));
                 p.setTermMonths(requiredInteger("PROD_TERM_MOS", legacy.getTermMonths()));
                 p.setRateType(requiredText("PROD_RT_TYP", legacy.getRateType()));
-                p.setMinAmount(amount("PROD_MIN_AMT", legacy.getMinAmount()));
-                p.setMaxAmount(amount("PROD_MAX_AMT", legacy.getMaxAmount()));
+                p.setMinAmount(amount("PROD_MIN_AMT", legacy.getMinAmount(), 12, 2));
+                p.setMaxAmount(amount("PROD_MAX_AMT", legacy.getMaxAmount(), 12, 2));
                 p.setActive(activeFlag("PROD_STAT_CD", legacy.getStatusCode()));
                 p.setEffectiveDate(date("PROD_EFF_DT", legacy.getEffectiveDate()));
                 p.setExpirationDate(date("PROD_EXP_DT", legacy.getExpirationDate()));
@@ -168,8 +183,14 @@ public class LegacyDataMigrationService {
         Map<String, Borrower> borrowerByExternalId = indexBy(borrowers.findAll(), Borrower::getExternalId);
         Map<String, LoanProduct> productByCode = indexBy(products.findAll(), LoanProduct::getCode);
         Map<String, LoanAccount> existing = indexBy(accounts.findAll(), LoanAccount::getAccountNumber);
-        for (LegacyLoanAccount legacy : legacyAccounts.findAll()) {
+        List<LegacyLoanAccount> rows = legacyAccounts.findAll();
+        Set<String> ambiguous = ambiguousKeys(rows, LegacyLoanAccount::getLoanAccountNumber);
+        for (LegacyLoanAccount legacy : rows) {
             String key = text(legacy.getLoanAccountNumber());
+            if (ambiguous.contains(key)) {
+                report.rejected(LOAN_ACCOUNTS, String.valueOf(legacy.getLoanAccountNumber()), ambiguousKeyMessage("LN_ACCT_NBR"));
+                continue;
+            }
             if (key != null && existing.containsKey(key)) {
                 report.skippedExisting(LOAN_ACCOUNTS);
                 continue;
@@ -179,25 +200,25 @@ public class LegacyDataMigrationService {
                 a.setAccountNumber(requiredText("LN_ACCT_NBR", legacy.getLoanAccountNumber()));
                 a.setBorrower(resolve(borrowerByExternalId, "BORR_ID", legacy.getBorrowerId(), "borrower"));
                 a.setProduct(resolve(productByCode, "PROD_CD", legacy.getProductCode(), "loan product"));
-                a.setOriginalAmount(requiredAmount("LN_ORIG_AMT", legacy.getOriginalAmount()));
-                a.setCurrentBalance(requiredAmount("LN_CURR_BAL", legacy.getCurrentBalance()));
-                a.setInterestRate(requiredDecimal("LN_INT_RT", legacy.getInterestRate()));
+                a.setOriginalAmount(requiredAmount("LN_ORIG_AMT", legacy.getOriginalAmount(), 12, 2));
+                a.setCurrentBalance(requiredAmount("LN_CURR_BAL", legacy.getCurrentBalance(), 12, 2));
+                a.setInterestRate(requiredDecimal("LN_INT_RT", legacy.getInterestRate(), 5, 3));
                 a.setTermMonths(requiredInteger("LN_TERM_MOS", legacy.getTermMonths()));
-                a.setMonthlyPayment(requiredAmount("LN_PMT_AMT", legacy.getMonthlyPayment()));
+                a.setMonthlyPayment(requiredAmount("LN_PMT_AMT", legacy.getMonthlyPayment(), 10, 2));
                 a.setOriginationDate(requiredDate("LN_ORIG_DT", legacy.getOriginationDate()));
                 a.setMaturityDate(requiredDate("LN_MAT_DT", legacy.getMaturityDate()));
                 a.setFirstPaymentDate(date("LN_1ST_PMT_DT", legacy.getFirstPaymentDate()));
                 a.setNextPaymentDate(date("LN_NXT_PMT_DT", legacy.getNextPaymentDate()));
                 a.setStatus(expandCode(legacy.getStatusCode(), LegacyCodes.LOAN_STATUS));
                 a.setDelinquencyDays(integer("LN_DLQ_DAYS", legacy.getDelinquencyDays()));
-                a.setEscrowBalance(amount("LN_ESCROW_BAL", legacy.getEscrowBalance()));
-                a.setLtvPercent(decimal("LN_LTV_PCT", legacy.getLtvPercent()));
+                a.setEscrowBalance(amount("LN_ESCROW_BAL", legacy.getEscrowBalance(), 10, 2));
+                a.setLtvPercent(decimal("LN_LTV_PCT", legacy.getLtvPercent(), 5, 2));
                 a.setPropertyAddress(text(legacy.getPropertyAddress()));
                 a.setPropertyCity(text(legacy.getPropertyCity()));
                 a.setPropertyState(text(legacy.getPropertyState()));
                 a.setPropertyZip(text(legacy.getPropertyZip()));
                 a.setPropertyType(expandCode(legacy.getPropertyType(), LegacyCodes.PROPERTY_TYPE));
-                a.setAppraisedValue(amount("PROP_APRS_VAL", legacy.getAppraisedValue()));
+                a.setAppraisedValue(amount("PROP_APRS_VAL", legacy.getAppraisedValue(), 12, 2));
                 a.setCreatedAt(timestamp("LN_CRET_DT", legacy.getCreatedDate()));
                 a.setUpdatedAt(timestamp("LN_UPDT_DT", legacy.getUpdatedDate()));
                 existing.put(a.getAccountNumber(), accounts.save(a));
@@ -211,8 +232,14 @@ public class LegacyDataMigrationService {
     private void migratePayments(MigrationReport report) {
         Map<String, LoanAccount> accountByNumber = indexBy(accounts.findAll(), LoanAccount::getAccountNumber);
         Map<String, Payment> existing = indexBy(payments.findAll(), Payment::getExternalId);
-        for (LegacyPayment legacy : legacyPayments.findAll()) {
+        List<LegacyPayment> rows = legacyPayments.findAll();
+        Set<String> ambiguous = ambiguousKeys(rows, LegacyPayment::getPaymentSequenceNumber);
+        for (LegacyPayment legacy : rows) {
             String key = text(legacy.getPaymentSequenceNumber());
+            if (ambiguous.contains(key)) {
+                report.rejected(PAYMENTS, String.valueOf(legacy.getPaymentSequenceNumber()), ambiguousKeyMessage("PMT_SEQ_NBR"));
+                continue;
+            }
             if (key != null && existing.containsKey(key)) {
                 report.skippedExisting(PAYMENTS);
                 continue;
@@ -222,11 +249,11 @@ public class LegacyDataMigrationService {
                 p.setExternalId(requiredText("PMT_SEQ_NBR", legacy.getPaymentSequenceNumber()));
                 p.setLoanAccount(resolve(accountByNumber, "LN_ACCT_NBR", legacy.getLoanAccountNumber(), "loan account"));
                 p.setPaymentDate(requiredDate("PMT_DT", legacy.getPaymentDate()));
-                p.setTotalAmount(requiredAmount("PMT_AMT", legacy.getTotalAmount()));
-                p.setPrincipalAmount(amount("PMT_PRIN_AMT", legacy.getPrincipalAmount()));
-                p.setInterestAmount(amount("PMT_INT_AMT", legacy.getInterestAmount()));
-                p.setEscrowAmount(amount("PMT_ESCROW_AMT", legacy.getEscrowAmount()));
-                p.setLateFee(amount("PMT_LATE_FEE", legacy.getLateFee()));
+                p.setTotalAmount(requiredAmount("PMT_AMT", legacy.getTotalAmount(), 10, 2));
+                p.setPrincipalAmount(amount("PMT_PRIN_AMT", legacy.getPrincipalAmount(), 10, 2));
+                p.setInterestAmount(amount("PMT_INT_AMT", legacy.getInterestAmount(), 10, 2));
+                p.setEscrowAmount(amount("PMT_ESCROW_AMT", legacy.getEscrowAmount(), 10, 2));
+                p.setLateFee(amount("PMT_LATE_FEE", legacy.getLateFee(), 10, 2));
                 p.setType(requiredCode("PMT_TYP_CD", legacy.getTypeCode(), LegacyCodes.PAYMENT_TYPE));
                 p.setStatus(requiredCode("PMT_STAT_CD", legacy.getStatusCode(), LegacyCodes.PAYMENT_STATUS));
                 p.setReceivedDate(date("PMT_RECV_DT", legacy.getReceivedDate()));
@@ -248,6 +275,27 @@ public class LegacyDataMigrationService {
             throw new MalformedLegacyValueException(column, legacyKey, "no migrated " + what + " with this key");
         }
         return parent;
+    }
+
+    /**
+     * Legacy keys are trimmed before use, so distinct legacy keys such as "B-1" and "B-1 " would collapse
+     * into one modern row. Such keys are rejected instead of merging two records.
+     */
+    private static <T> Set<String> ambiguousKeys(List<T> rows, Function<T, String> rawKey) {
+        Map<String, Integer> counts = new HashMap<>();
+        rows.forEach(r -> {
+            String key = text(rawKey.apply(r));
+            if (key != null) counts.merge(key, 1, Integer::sum);
+        });
+        Set<String> ambiguous = new HashSet<>();
+        counts.forEach((key, count) -> {
+            if (count > 1) ambiguous.add(key);
+        });
+        return ambiguous;
+    }
+
+    private static String ambiguousKeyMessage(String column) {
+        return column + ": several legacy rows have this key once surrounding spaces are removed";
     }
 
     private static <T> Map<String, T> indexBy(Iterable<T> rows, Function<T, String> key) {
